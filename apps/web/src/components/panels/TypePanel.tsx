@@ -1,0 +1,236 @@
+"use client";
+
+import {
+  baselineGrid,
+  generateSpacing,
+  generateTextStyles,
+  SCALE_RATIOS,
+  type TextStyleName,
+  type TextStyleOverride,
+  type TypographyConfig,
+} from "@tokencraft/core";
+import { useState } from "react";
+import { useBuilder } from "@/lib/store";
+import { Field, GhostButton, MetricField, NumberInput, Segmented, ToggleRow } from "../ui";
+import { FontPicker } from "./FontPicker";
+
+const WEIGHTS = [100, 200, 300, 400, 500, 600, 700, 800, 900];
+const WEIGHT_ROLES: Array<keyof TypographyConfig["weights"]> = ["regular", "medium", "semibold", "bold"];
+
+function Select<T extends string | number>({
+  value,
+  options,
+  onChange,
+  label,
+}: {
+  value: T;
+  options: Array<{ value: T; label: string }>;
+  onChange: (v: T) => void;
+  label: string;
+}) {
+  return (
+    <select
+      aria-label={label}
+      value={String(value)}
+      onChange={(e) => onChange(options.find((o) => String(o.value) === e.target.value)!.value)}
+      className="h-9 w-full rounded-input border border-ink/12 bg-paper px-2.5 text-ui outline-none focus:border-ink/40"
+    >
+      {options.map((o) => (
+        <option key={String(o.value)} value={String(o.value)}>
+          {o.label}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+function StyleRow({
+  name,
+  metrics,
+  override,
+  steps,
+}: {
+  name: TextStyleName;
+  metrics: { fontSize: number; fontWeight: number; lineHeight: number; letterSpacing: number };
+  override: TextStyleOverride | undefined;
+  /** The user's spacing steps, offered as presets for px values. */
+  steps: number[];
+}) {
+  const update = useBuilder((s) => s.update);
+  const [open, setOpen] = useState(false);
+  const o = override ?? {};
+  const set = (patch: TextStyleOverride) =>
+    update((d) => void (d.typography.overrides[name] = { ...d.typography.overrides[name], ...patch }));
+  const customised = Object.keys(o).length > 0;
+  const lhUnit = o.lineHeightUnit ?? "px";
+  const lsUnit = o.letterSpacingUnit ?? "px";
+  const round = (n: number, d = 2) => Math.round(n * 10 ** d) / 10 ** d;
+  // Shown values: in % mode, express the resolved px as a % of the font size.
+  const lhShown = lhUnit === "%" ? round((metrics.lineHeight / metrics.fontSize) * 100, 1) : metrics.lineHeight;
+  const lsShown = lsUnit === "%" ? round((metrics.letterSpacing / metrics.fontSize) * 100, 2) : metrics.letterSpacing;
+
+  return (
+    <div className="rounded-chip">
+      <button
+        onClick={() => setOpen((x) => !x)}
+        aria-expanded={open}
+        className="tc-press flex w-full items-center justify-between rounded-chip px-2 py-1.5 text-left hover:bg-ink/[0.03]"
+      >
+        <span className="flex items-center gap-1.5 text-ui">
+          {name}
+          {customised && <span className="size-1.5 rounded-full bg-ink/50" aria-label="customised" />}
+        </span>
+        <span className="text-help tabular-nums text-ink/50">
+          {metrics.fontSize}/{Math.round(metrics.lineHeight * 10) / 10} · {metrics.fontWeight}
+        </span>
+      </button>
+      {open && (
+        <div className="flex flex-col gap-2 px-2 pb-3 pt-1">
+          <Row label="Size">
+            <MetricField label={`${name} size`} value={metrics.fontSize} min={1} max={200} presets={steps} onChange={(v) => set({ fontSize: v })} />
+          </Row>
+          <Row label="Line height">
+            <MetricField
+              label={`${name} line height`}
+              value={lhShown}
+              unit={lhUnit}
+              step={lhUnit === "%" ? 5 : 1}
+              min={1}
+              max={lhUnit === "%" ? 400 : 400}
+              presets={steps}
+              onUnit={(u) =>
+                set({
+                  lineHeightUnit: u,
+                  lineHeight: u === "%" ? round((metrics.lineHeight / metrics.fontSize) * 100, 1) : metrics.lineHeight,
+                })
+              }
+              onChange={(v) => set({ lineHeight: v, lineHeightUnit: lhUnit })}
+            />
+          </Row>
+          <Row label="Weight">
+            <Select
+              label={`${name} weight`}
+              value={metrics.fontWeight}
+              options={WEIGHTS.map((w) => ({ value: w, label: String(w) }))}
+              onChange={(v) => set({ fontWeight: v })}
+            />
+          </Row>
+          <Row label="Tracking">
+            <MetricField
+              label={`${name} letter spacing`}
+              value={lsShown}
+              unit={lsUnit}
+              step={lsUnit === "%" ? 0.5 : 0.1}
+              min={-50}
+              max={50}
+              onUnit={(u) =>
+                set({
+                  letterSpacingUnit: u,
+                  letterSpacing: u === "%" ? round((metrics.letterSpacing / metrics.fontSize) * 100, 2) : metrics.letterSpacing,
+                })
+              }
+              onChange={(v) => set({ letterSpacing: v, letterSpacingUnit: lsUnit })}
+            />
+          </Row>
+          {customised && (
+            <div>
+              <GhostButton onClick={() => update((d) => void delete d.typography.overrides[name])}>Reset to scale</GhostButton>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="grid grid-cols-[76px_1fr] items-center gap-2">
+      <span className="text-help text-ink/50">{label}</span>
+      {children}
+    </div>
+  );
+}
+
+export function TypePanel() {
+  const type = useBuilder((s) => s.config.typography);
+  const spacing = useBuilder((s) => s.config.spacing);
+  const update = useBuilder((s) => s.update);
+  const styles = generateTextStyles(type, baselineGrid(spacing));
+  const ratioOptions = Object.entries(SCALE_RATIOS).map(([label, value]) => ({ value, label: `${label} · ${value}` }));
+  if (!ratioOptions.some((o) => o.value === type.scaleRatio)) {
+    ratioOptions.push({ value: type.scaleRatio as never, label: `Custom · ${type.scaleRatio}` });
+  }
+
+  return (
+    <>
+      <Field label="Fonts" help="Any Google Font. Local fonts come in a later batch.">
+        <div className="flex flex-col gap-1.5">
+          <span className="text-help text-ink/50">Headings</span>
+          <FontPicker label="Heading font" value={type.headingFamily} onChange={(f) => update((d) => void (d.typography.headingFamily = f))} />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <span className="text-help text-ink/50">Body</span>
+          <FontPicker label="Body font" value={type.bodyFamily} onChange={(f) => update((d) => void (d.typography.bodyFamily = f))} />
+        </div>
+      </Field>
+
+      <Field label="Scale" help="Sizes grow from the base by the ratio. Line-heights snap to your spacing grid.">
+        <div className="grid grid-cols-[96px_1fr] gap-3">
+          <div className="flex flex-col gap-1.5">
+            <span className="text-help text-ink/50">Base size</span>
+            <NumberInput className="w-full" label="Base font size" value={type.baseSize} min={10} max={24} onChange={(v) => update((d) => void (d.typography.baseSize = v))} />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <span className="text-help text-ink/50">Ratio</span>
+            <Select label="Scale ratio" value={type.scaleRatio} options={ratioOptions} onChange={(v) => update((d) => void (d.typography.scaleRatio = v))} />
+          </div>
+        </div>
+      </Field>
+
+      <Field label="Weights">
+        <div className="grid grid-cols-4 gap-2">
+          {WEIGHT_ROLES.map((role) => (
+            <label key={role} className="flex flex-col gap-1">
+              <span className="text-help capitalize text-ink/50">{role}</span>
+              <Select
+                label={`${role} weight`}
+                value={type.weights[role]}
+                options={WEIGHTS.map((w) => ({ value: w, label: String(w) }))}
+                onChange={(v) => update((d) => void (d.typography.weights[role] = v))}
+              />
+            </label>
+          ))}
+        </div>
+      </Field>
+
+      <Field label="Styles" help="Click a style to set exact values.">
+        <div className="flex flex-col gap-2">
+          <ToggleRow label="Headings" help="H1 – H6" checked={type.headings} onChange={(v) => update((d) => void (d.typography.headings = v))} />
+          <ToggleRow label="Body" help="lg, md, sm, xs" checked={type.body} onChange={(v) => update((d) => void (d.typography.body = v))} />
+        </div>
+        <div className="flex flex-col">
+          {styles.map((st) => (
+            <StyleRow key={st.name} name={st.name} metrics={st} override={type.overrides[st.name]} steps={generateSpacing(spacing)} />
+          ))}
+        </div>
+      </Field>
+
+      <Field label="Emphasis & links">
+        <ToggleRow label="Bold and italic" help="Body styles for emphasis" checked={type.emphasis} onChange={(v) => update((d) => void (d.typography.emphasis = v))} />
+        <ToggleRow label="Link style" checked={type.link.enabled} onChange={(v) => update((d) => void (d.typography.link.enabled = v))} />
+        {type.link.enabled && (
+          <Segmented
+            label="Link underline"
+            value={type.link.underline}
+            options={[
+              { value: "solid", label: "Solid underline" },
+              { value: "dotted", label: "Dotted underline" },
+            ]}
+            onChange={(v) => update((d) => void (d.typography.link.underline = v))}
+          />
+        )}
+      </Field>
+    </>
+  );
+}

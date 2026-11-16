@@ -1,0 +1,131 @@
+/**
+ * The user's inputs (atoms). Everything else in a design system is derived from this.
+ * Kept small and serialisable: this is what gets saved, diffed and randomized.
+ */
+
+export const RAMP_STEPS = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900] as const;
+export type RampStep = (typeof RAMP_STEPS)[number];
+
+export const STATE_NAMES = ["destructive", "warning", "info", "success"] as const;
+export type StateName = (typeof STATE_NAMES)[number];
+
+export interface SpacingConfig {
+  /** Base unit in px: 4 for a 4pt system, 8 for 8pt, 3 for 3pt… */
+  base: number;
+  /** Largest generated step in px. */
+  max: number;
+  /** Extra steps the user added, e.g. 6 in a 4pt system. */
+  add: number[];
+  /** Generated steps the user removed. */
+  remove: number[];
+}
+
+export interface RadiusConfig {
+  sm: number;
+  /** Main radius: text fields, cards, buttons. */
+  md: number;
+  lg: number;
+}
+
+export interface ColorConfig {
+  accent: string;
+  /** 0 = pure grey, 1 = strongly tinted toward the accent hue. */
+  neutralTint: number;
+  states: Record<StateName, string>;
+  /** Per-step manual overrides, keyed like "accent.500" or "warning.100". */
+  overrides: Record<string, string>;
+}
+
+export const BODY_STYLES = ["lg", "md", "sm", "xs"] as const;
+export const HEADING_STYLES = ["h1", "h2", "h3", "h4", "h5", "h6"] as const;
+export type BodyStyle = (typeof BODY_STYLES)[number];
+export type HeadingStyle = (typeof HEADING_STYLES)[number];
+export type TextStyleName = HeadingStyle | `body-${BodyStyle}`;
+
+export type MetricUnit = "px" | "%";
+
+export interface TextStyleOverride {
+  fontSize?: number;
+  fontWeight?: number;
+  /** In `lineHeightUnit` (default px). % is relative to font size, as in Figma. */
+  lineHeight?: number;
+  lineHeightUnit?: MetricUnit;
+  /** In `letterSpacingUnit` (default px). % is relative to font size, as in Figma. */
+  letterSpacing?: number;
+  letterSpacingUnit?: MetricUnit;
+}
+
+export interface TypographyConfig {
+  headingFamily: string;
+  bodyFamily: string;
+  /** Body md size in px. */
+  baseSize: number;
+  /** Modular scale ratio, e.g. 1.25 (major third). */
+  scaleRatio: number;
+  weights: { regular: number; medium: number; semibold: number; bold: number };
+  headings: boolean;
+  body: boolean;
+  emphasis: boolean;
+  link: { enabled: boolean; underline: "solid" | "dotted" };
+  overrides: Partial<Record<TextStyleName, TextStyleOverride>>;
+}
+
+export interface SystemConfig {
+  spacing: SpacingConfig;
+  radius: RadiusConfig;
+  color: ColorConfig;
+  typography: TypographyConfig;
+}
+
+export const SPACING_PRESETS = {
+  "3pt": { base: 3, max: 96 },
+  "4pt": { base: 4, max: 128 },
+  "8pt": { base: 8, max: 128 },
+} as const;
+
+export const SCALE_RATIOS = {
+  "Minor second": 1.067,
+  "Major second": 1.125,
+  "Minor third": 1.2,
+  "Major third": 1.25,
+  "Perfect fourth": 1.333,
+  "Augmented fourth": 1.414,
+  "Perfect fifth": 1.5,
+  "Golden ratio": 1.618,
+} as const;
+
+export const RADIUS_PRESETS = {
+  sharp: { sm: 2, md: 4, lg: 6 },
+  default: { sm: 4, md: 8, lg: 12 },
+  round: { sm: 8, md: 12, lg: 20 },
+} as const;
+
+export function defaultConfig(): SystemConfig {
+  return {
+    spacing: { ...SPACING_PRESETS["4pt"], add: [], remove: [] },
+    radius: { ...RADIUS_PRESETS.default },
+    color: {
+      accent: "#4f46e5",
+      neutralTint: 0.3,
+      states: {
+        destructive: "#dc2626",
+        warning: "#f59e0b",
+        info: "#2563eb",
+        success: "#16a34a",
+      },
+      overrides: {},
+    },
+    typography: {
+      headingFamily: "Inter",
+      bodyFamily: "Inter",
+      baseSize: 16,
+      scaleRatio: SCALE_RATIOS["Major third"],
+      weights: { regular: 400, medium: 500, semibold: 600, bold: 700 },
+      headings: true,
+      body: true,
+      emphasis: true,
+      link: { enabled: true, underline: "solid" },
+      overrides: {},
+    },
+  };
+}

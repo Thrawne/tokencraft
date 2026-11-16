@@ -1,0 +1,161 @@
+@import "tailwindcss";
+
+/*
+ * TokenCraft chrome tokens — from docs/ui-style-brief.md.
+ * One ink on near-white paper; hierarchy comes from ink opacity (text-ink/64, border-ink/8 …).
+ * These style the app itself and are kept separate from the user's system on the canvas.
+ */
+@theme {
+  --color-ink: #171717;
+  --color-paper: #fdfdfd;
+  --color-canvas-bg: #f6f6f6;
+  --color-pass: #15803d;
+  --color-fail: #b91c1c;
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --radius-dialog: 20px;
+  --radius-control: 12px;
+  --radius-input: 10px;
+  --radius-chip: 8px;
+
+  --shadow-dialog: 0 4px 6px -4px rgb(23 23 23 / 0.1), 0 10px 15px -3px rgb(23 23 23 / 0.08),
+    0 0 0 1px rgb(23 23 23 / 0.08);
+  --shadow-primary: 0 0 0 1px #171717, 0 1px 3px rgb(23 23 23 / 0.08),
+    inset 0 -1px 0 rgb(253 253 253 / 0.12);
+  --shadow-ring: 0 0 0 1px rgb(23 23 23 / 0.08);
+
+  --text-title: 28px;
+  --text-title--line-height: 36px;
+  --text-title--letter-spacing: -0.032em;
+  --text-lead: 16px;
+  --text-lead--line-height: 22px;
+  --text-label: 16px;
+  --text-label--line-height: 16px;
+  --text-ui: 14px;
+  --text-ui--line-height: 20px;
+  --text-help: 13px;
+  --text-help--line-height: 18px;
+}
+
+/*
+ * Layout: full-screen paper; the canvas is the only framed surface.
+ * Concentric radii rule for anything nested: outer radius = inner radius + padding.
+ * (Swatch-in-field and option-in-dropdown follow it in ui.tsx / FontPicker.tsx.)
+ */
+:root {
+  --canvas-radius: 16px;
+  --canvas-gutter: 12px;
+}
+
+html {
+  color-scheme: light;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-weight: 500;
+  letter-spacing: -0.008em;
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--color-ink) 40%, transparent);
+  outline-offset: 2px;
+}
+
+/* Range inputs in the chrome style */
+input[type="range"] {
+  accent-color: var(--color-ink);
+}
+
+/* Native colour inputs rendered as plain swatches */
+input[type="color"] {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+input[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+input[type="color"]::-webkit-color-swatch {
+  border: 0;
+  border-radius: inherit;
+}
+input[type="color"]::-moz-color-swatch {
+  border: 0;
+  border-radius: inherit;
+}
+
+/* ── Motion (emil-design-eng / apple-design) ─────────────────────── */
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+/* Press feedback: responds on pointer-down, subtle, fast. */
+.tc-press {
+  transition:
+    transform 160ms var(--ease-out),
+    color 150ms ease,
+    background-color 150ms ease;
+}
+.tc-press:active {
+  transform: scale(0.97);
+}
+
+/* Canvas tab indicator glides; transform + width only. */
+.tc-tab-pill {
+  transition: transform 220ms var(--ease-out), width 220ms var(--ease-out);
+}
+
+/* View change: a quick settle, never a slide across the canvas. */
+.tc-view-in {
+  animation: tc-view-in 180ms var(--ease-out);
+}
+@keyframes tc-view-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tc-press:active {
+    transform: none;
+  }
+  .tc-tab-pill {
+    transition: none;
+  }
+  .tc-view-in {
+    animation: tc-view-fade 120ms ease;
+  }
+  @keyframes tc-view-fade {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
+/* Menus scale in from their trigger (top-right), quick ease-out. */
+.tc-menu {
+  transform-origin: top right;
+  animation: tc-menu-in 160ms var(--ease-out);
+}
+@keyframes tc-menu-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tc-menu {
+    animation: tc-view-fade 120ms ease;
+  }
+}

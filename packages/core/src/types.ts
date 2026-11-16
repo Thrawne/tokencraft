@@ -1,0 +1,75 @@
+/**
+ * W3C Design Tokens (DTCG 2025.10) shapes used by TokenCraft.
+ * Keys starting with `$` are metadata; any other key is a child token or group.
+ */
+
+export type TokenType =
+  | "color"
+  | "dimension"
+  | "fontFamily"
+  | "fontWeight"
+  | "number"
+  | "typography"
+  | "string";
+
+/** An alias reference such as "{primitive.spacing.8}". */
+export type Alias = `{${string}}`;
+
+export interface ColorValue {
+  colorSpace: "srgb";
+  /** r, g, b in 0–1 */
+  components: [number, number, number];
+  hex: string;
+}
+
+export interface DimensionValue {
+  value: number;
+  unit: "px" | "rem";
+}
+
+export interface TypographyValue {
+  fontFamily: string | string[] | Alias;
+  fontSize: DimensionValue | Alias;
+  fontWeight: number | Alias;
+  /** Unitless multiplier of fontSize, per the DTCG spec. */
+  lineHeight: number | Alias;
+  letterSpacing: DimensionValue | Alias;
+  /** TokenCraft extension: "normal" | "italic". */
+  fontStyle?: "normal" | "italic";
+}
+
+export type TokenValue =
+  | ColorValue
+  | DimensionValue
+  | TypographyValue
+  | string
+  | string[]
+  | number
+  | Alias;
+
+export interface Token {
+  $type?: TokenType;
+  $value: TokenValue;
+  $description?: string;
+  $extensions?: Record<string, unknown>;
+}
+
+export interface TokenGroup {
+  $type?: TokenType;
+  $description?: string;
+  [key: string]: TokenNode | TokenType | string | undefined;
+}
+
+export type TokenNode = Token | TokenGroup;
+
+export function isToken(node: unknown): node is Token {
+  return typeof node === "object" && node !== null && "$value" in node;
+}
+
+export function isAlias(value: unknown): value is Alias {
+  return typeof value === "string" && /^\{[^{}]+\}$/.test(value);
+}
+
+export function alias(path: string): Alias {
+  return `{${path}}`;
+}

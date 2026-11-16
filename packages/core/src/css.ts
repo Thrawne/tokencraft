@@ -1,0 +1,68 @@
+import type { ResolvedToken } from "./resolve";
+import type { ColorValue, DimensionValue } from "./types";
+
+const LAYER_PREFIX = /^(primitive|semantic|component)\./;
+
+/**
+ * CSS custom property name for a token path. Layer prefixes are dropped so names
+ * read naturally: primitive.color.accent.500 → --color-accent-500,
+ * semantic.radius.field → --radius-field, component.button.padding-x → --button-padding-x.
+ */
+export function cssVarName(path: string): string {
+  return `--${path.replace(LAYER_PREFIX, "").replace(/^typography\./, "text.").replace(/\./g, "-")}`;
+}
+
+const isDimension = (v: unknown): v is DimensionValue =>
+  typeof v === "object" && v !== null && "unit" in v && "value" in v;
+const isColor = (v: unknown): v is ColorValue =>
+  typeof v === "object" && v !== null && "hex" in v;
+
+function familyCss(v: unknown): string {
+  const list = Array.isArray(v) ? v : [v];
+  return list
+    .map((f) => (/^(serif|sans-serif|monospace|system-ui|cursive)$/.test(String(f)) ? f : `"${f}"`))
+    .join(", ");
+}
+
+export function cssValue(token: ResolvedToken): string {
+  const v = token.value;
+  if (isColor(v)) return v.hex;
+  if (isDimension(v)) return `${v.value}${v.unit}`;
+  if (token.type === "fontFamily") return familyCss(v);
+  return String(v);
+}
+
+/** Flatten resolved tokens to CSS custom properties. Typography composites expand to one var per field. */
+export function toCssVariables(resolved: Map<string, ResolvedToken>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const token of resolved.values()) {
+    const name = cssVarName(token.path);
+    if (token.type === "typography") {
+      const t = token.value as Record<string, unknown>;
+      out[`${name}-font-family`] = familyCss(t.fontFamily);
+      out[`${name}-font-size`] = isDimension(t.fontSize) ? `${t.fontSize.value}${t.fontSize.unit}` : String(t.fontSize);
+      out[`${name}-font-weight`] = String(t.fontWeight);
+      out[`${name}-line-height`] = String(t.lineHeight);
+      out[`${name}-letter-spacing`] = isDimension(t.letterSpacing)
+        ? `${t.letterSpacing.value}${t.letterSpacing.unit}`
+        : String(t.letterSpacing);
+      out[`${name}-font-style`] = String(t.fontStyle ?? "normal");
+      continue;
+    }
+    if (name in out) throw new Error(`CSS variable collision: ${name} (${token.path})`);
+    out[name] = cssValue(token);
+  }
+  return out;
+}
+
+/** Font families used by a system, for loading web fonts. */
+export function usedFontFamilies(resolved: Map<string, ResolvedToken>): string[] {
+  const families = new Set<string>();
+  for (const t of resolved.values()) {
+    if (t.type !== "fontFamily") continue;
+    const list = Array.isArray(t.value) ? t.value : [t.value];
+    const first = list[0];
+    if (typeof first === "string") families.add(first);
+  }
+  return [...families];
+}

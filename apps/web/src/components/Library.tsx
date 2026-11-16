@@ -1,6 +1,6 @@
 "use client";
 
-import { createSystem, duplicateSystem, generateNeutralRamp, generateRamp, type DesignSystem } from "@tokencraft/core";
+import { createSystem, duplicateSystem, slugify, generateNeutralRamp, generateRamp, type DesignSystem } from "@tokencraft/core";
 import { Copy, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { deleteSystem, listSystems, putSystem } from "@/lib/db";
@@ -190,7 +190,7 @@ export function Library({ onOpen }: { onOpen: (id: string) => void }) {
                               const name = e.target.value.trim();
                               setRenaming(null);
                               if (name && name !== s.name) {
-                                await putSystem({ ...s, name, updatedAt: new Date().toISOString() });
+                                await putSystem({ ...s, name, slug: slugify(name), updatedAt: new Date().toISOString() });
                                 void refresh();
                               }
                             }}

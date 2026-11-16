@@ -3,6 +3,7 @@
 import {
   defaultConfig,
   randomizeConfig,
+  slugify,
   type DesignSystem,
   type LockKey,
   type SystemConfig,
@@ -52,7 +53,11 @@ export const useBuilder = create<BuilderState>((set) => ({
   open: (system) => set({ system, config: structuredClone(system.config), saveState: "saved", beforeRandomize: null }),
   close: () => set({ system: null, beforeRandomize: null }),
   rename: (name) =>
-    set((s) => (s.system && name.trim() && name !== s.system.name ? { system: { ...s.system, name: name.trim() } } : {})),
+    set((s) =>
+      s.system && name.trim() && name !== s.system.name
+        ? { system: { ...s.system, name: name.trim(), slug: slugify(name) } }
+        : {},
+    ),
   setSaveState: (saveState) => set({ saveState }),
   setView: (view) => set({ view }),
   setSection: (section) => set({ section }),

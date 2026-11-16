@@ -57,7 +57,8 @@ export interface Token {
 export interface TokenGroup {
   $type?: TokenType;
   $description?: string;
-  [key: string]: TokenNode | TokenType | string | undefined;
+  $extensions?: Record<string, unknown>;
+  [key: string]: TokenNode | TokenType | string | Record<string, unknown> | undefined;
 }
 
 export type TokenNode = Token | TokenGroup;

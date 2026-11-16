@@ -1,8 +1,8 @@
 "use client";
 
 import { LOCK_KEYS } from "@tokencraft/core";
-import { Dices, Lock, Undo2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Dices, Download, Lock, Undo2 } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
 import { useBuilder, type Section } from "@/lib/store";
 import { useAutosave } from "@/lib/use-autosave";
 import { useGoogleFonts, useSystem } from "@/lib/use-system";
@@ -11,6 +11,7 @@ import { RadiusPanel } from "./panels/RadiusPanel";
 import { SpacingPanel } from "./panels/SpacingPanel";
 import { TypePanel } from "./panels/TypePanel";
 import { Canvas } from "./Canvas";
+import { ExportDialog } from "./ExportDialog";
 import { Logo } from "./Logo";
 
 const SECTIONS: Array<{ id: Section; label: string }> = [
@@ -89,6 +90,9 @@ export function Builder() {
   const { fonts } = useSystem();
   useGoogleFonts(fonts);
   useAutosave();
+  const [exporting, setExporting] = useState(false);
+  // Stable, so the dialog doesn't refocus its close button on every re-render.
+  const closeExport = useCallback(() => setExporting(false), []);
 
   return (
     <div className="flex h-full flex-col">
@@ -111,7 +115,15 @@ export function Builder() {
           <SystemName />
           <SaveStatus />
         </div>
-        <Randomize />
+        <span className="flex items-center gap-2">
+          <Randomize />
+          <button
+            onClick={() => setExporting(true)}
+            className="tc-press flex h-8 items-center gap-1.5 rounded-control bg-ink px-2.5 text-ui text-paper shadow-primary"
+          >
+            <Download size={14} /> Export
+          </button>
+        </span>
       </header>
 
       <div className="flex min-h-0 flex-1">
@@ -142,6 +154,7 @@ export function Builder() {
           <Canvas />
         </main>
       </div>
+      {exporting && <ExportDialog onClose={closeExport} />}
     </div>
   );
 }

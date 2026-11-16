@@ -9,3 +9,4 @@ export * from "./contrast";
 export * from "./randomize";
 export * from "./system";
 export * from "./css";
+export * from "./pairings";

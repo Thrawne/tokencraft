@@ -1,0 +1,57 @@
+"use client";
+
+import { updateSystem, type DesignSystem } from "@tokencraft/core";
+import { useEffect } from "react";
+import { putSystem } from "./db";
+import { useBuilder } from "./store";
+
+const DEBOUNCE_MS = 400;
+
+/**
+ * Saves the open system shortly after every change, and immediately when the tab is
+ * hidden, closed, or the builder is left. Each change snapshots the system, so a save
+ * still lands after the builder has closed it.
+ */
+export function useAutosave() {
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let pending: DesignSystem | null = null;
+
+    const flush = async () => {
+      timer = null;
+      const sys = pending;
+      pending = null;
+      if (!sys) return;
+      try {
+        await putSystem(sys);
+        if (!pending && useBuilder.getState().system?.id === sys.id) useBuilder.getState().setSaveState("saved");
+      } catch {
+        useBuilder.getState().setSaveState("error");
+      }
+    };
+
+    const unsubscribe = useBuilder.subscribe((s, prev) => {
+      if (!s.system || !prev.system || s.system.id !== prev.system.id) return; // opened or closed: nothing to save
+      if (s.config === prev.config && s.system.name === prev.system.name) return;
+      pending = updateSystem(s.system, s.config);
+      if (s.saveState !== "saving") s.setSaveState("saving");
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(flush, DEBOUNCE_MS);
+    });
+
+    const flushNow = () => {
+      if (timer) clearTimeout(timer);
+      void flush();
+    };
+    const onVisibility = () => document.visibilityState === "hidden" && flushNow();
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pagehide", flushNow);
+
+    return () => {
+      unsubscribe();
+      flushNow();
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pagehide", flushNow);
+    };
+  }, []);
+}

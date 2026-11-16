@@ -207,7 +207,7 @@ export function DesignDetails() {
   const [query, setQuery] = useState("");
   const root = useRef<HTMLDivElement>(null);
   const t = config.typography;
-  const name = "Untitled";
+  const name = useBuilder((s) => s.system?.name) ?? "Untitled";
 
   const go = (id: string) => {
     setActive(id);

@@ -16,7 +16,7 @@ export function SpacingPanel() {
 
   return (
     <>
-      <Field label="Sequence" help="Every gap, padding and line-height in your system snaps to this.">
+      <Field label="Sequence" lock="spacing" help="Every gap, padding and line-height in your system snaps to this.">
         <Segmented
           label="Spacing sequence"
           value={preset}

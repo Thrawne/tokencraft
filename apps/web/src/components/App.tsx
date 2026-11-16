@@ -1,0 +1,67 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { getSystem } from "@/lib/db";
+import { useBuilder } from "@/lib/store";
+import { Builder } from "./Builder";
+import { Library } from "./Library";
+
+/** Routes by hash: "" → library, "#/s/<id>" → that system in the builder. */
+function idFromHash(): string | null {
+  const m = /^#\/s\/([\w-]+)$/.exec(window.location.hash);
+  return m ? m[1]! : null;
+}
+
+export function App() {
+  const system = useBuilder((s) => s.system);
+  const [route, setRoute] = useState<string | null | undefined>(undefined);
+  const [missing, setMissing] = useState(false);
+
+  useEffect(() => {
+    const sync = () => setRoute(idFromHash());
+    sync();
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
+
+  useEffect(() => {
+    if (route === undefined) return;
+    if (route === null) {
+      useBuilder.getState().close();
+      return;
+    }
+    if (useBuilder.getState().system?.id === route) return;
+    let live = true;
+    getSystem(route).then((s) => {
+      if (!live) return;
+      if (s) {
+        setMissing(false);
+        useBuilder.getState().open(s);
+      } else {
+        setMissing(true);
+      }
+    });
+    return () => {
+      live = false;
+    };
+  }, [route]);
+
+  const openId = useCallback((id: string) => {
+    window.location.hash = `#/s/${id}`;
+  }, []);
+
+  if (route === undefined) return null;
+  if (route && missing) {
+    return (
+      <div className="flex h-full flex-col items-center justify-center gap-3">
+        <p className="text-ui">This system isn’t saved in this browser.</p>
+        <button onClick={() => (window.location.hash = "")} className="tc-press h-9 rounded-control px-3 text-ui shadow-ring">
+          Back to your systems
+        </button>
+      </div>
+    );
+  }
+  if (route && system?.id === route) return <Builder />;
+  if (route) return null; // loading the system
+  return <Library onOpen={openId} />;
+}

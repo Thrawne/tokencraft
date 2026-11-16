@@ -68,6 +68,7 @@ export function ColorPanel() {
     <>
       <Field
         label="Accent"
+        lock="accent"
         help="Your brand colour. The 50–900 scale is generated from it; click any step to fine-tune."
         aside={hasOverrides("accent") && <GhostButton onClick={() => resetOverrides("accent")}>Reset steps</GhostButton>}
       >
@@ -77,6 +78,7 @@ export function ColorPanel() {
 
       <Field
         label="Neutral"
+        lock="neutral"
         help="Greys for text, borders and surfaces, tinted toward your accent."
         aside={hasOverrides("neutral") && <GhostButton onClick={() => resetOverrides("neutral")}>Reset steps</GhostButton>}
       >
@@ -91,7 +93,7 @@ export function ColorPanel() {
         <RampStrip name="neutral" base={neutralRamp} />
       </Field>
 
-      <Field label="States" help="Feedback colours. Each gets its own scale.">
+      <Field label="States" lock="states" help="Feedback colours. Each gets its own scale.">
         <div className="flex flex-col gap-3">
           {STATE_NAMES.map((s) => (
             <div key={s} className="flex flex-col gap-1.5">

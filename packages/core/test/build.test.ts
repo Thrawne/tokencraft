@@ -81,7 +81,7 @@ describe("randomize", () => {
 
   it("never changes locked parts", () => {
     const base = defaultConfig();
-    const next = randomizeConfig(base, ["accent", "radius", "fonts"], seededRandom(7));
+    const next = randomizeConfig(base, ["accent", "radius", "headingFont", "bodyFont"], seededRandom(7));
     expect(next.color.accent).toBe(base.color.accent);
     expect(next.radius).toEqual(base.radius);
     expect(next.typography.headingFamily).toBe(base.typography.headingFamily);

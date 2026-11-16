@@ -1,28 +1,71 @@
 "use client";
 
+import type { LockKey } from "@tokencraft/core";
+import { Lock, LockOpen } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
+import { useBuilder } from "@/lib/store";
 
 /* Chrome primitives styled from docs/ui-style-brief.md. */
+
+const LOCK_NAMES: Record<LockKey, string> = {
+  accent: "Accent colour",
+  states: "State colours",
+  neutral: "Neutral tint",
+  spacing: "Spacing sequence",
+  radius: "Radius",
+  headingFont: "Heading font",
+  bodyFont: "Body font",
+  typeScale: "Type scale",
+};
+
+/** Lock beside a section title: a locked part stays as it is when you randomize. */
+export function LockToggle({ lockKey }: { lockKey: LockKey }) {
+  const label = LOCK_NAMES[lockKey];
+  const locked = useBuilder((s) => s.locks.includes(lockKey));
+  const toggle = useBuilder((s) => s.toggleLock);
+  const tip = locked ? `${label} is locked — Randomize leaves it alone` : `Lock ${label.toLowerCase()} to keep it when you randomize`;
+  return (
+    <button
+      onClick={() => toggle(lockKey)}
+      aria-pressed={locked}
+      aria-label={locked ? `Unlock ${label.toLowerCase()}` : `Lock ${label.toLowerCase()}`}
+      title={tip}
+      className={`tc-press flex size-7 shrink-0 items-center justify-center rounded-chip ${
+        locked ? "bg-ink/[0.06] text-ink" : "text-ink/30 hover:bg-ink/[0.04] hover:text-ink/64"
+      }`}
+    >
+      {locked ? <Lock size={14} /> : <LockOpen size={14} />}
+    </button>
+  );
+}
 
 export function Field({
   label,
   help,
   aside,
+  lock,
   children,
 }: {
   label: string;
   help?: string;
   aside?: ReactNode;
+  /** Shows a lock toggle at the end of the title row. */
+  lock?: LockKey;
   children: ReactNode;
 }) {
   return (
     <div className="flex flex-col gap-3 border-b border-ink/5 py-4 last:border-b-0">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-1">
+        <div className="flex min-h-7 items-center justify-between gap-3">
           <span className="text-ui text-ink">{label}</span>
-          {help && <span className="text-help tracking-[-0.005em] text-ink/50">{help}</span>}
+          {(aside || lock) && (
+            <span className="flex items-center gap-1">
+              {aside}
+              {lock && <LockToggle lockKey={lock} />}
+            </span>
+          )}
         </div>
-        {aside}
+        {help && <span className="text-help tracking-[-0.005em] text-ink/50">{help}</span>}
       </div>
       {children}
     </div>

@@ -5,27 +5,11 @@ import {
   SPACING_PRESETS,
   type SystemConfig,
 } from "./config";
+import { pickPairing } from "./pairings";
 
 /** Parts of a system the user can lock before hitting Randomize. */
-export const LOCK_KEYS = ["accent", "states", "neutral", "spacing", "radius", "fonts", "typeScale"] as const;
+export const LOCK_KEYS = ["accent", "states", "neutral", "spacing", "radius", "headingFont", "bodyFont", "typeScale"] as const;
 export type LockKey = (typeof LOCK_KEYS)[number];
-
-/** A small curated pool; the app passes the full Google Fonts list. */
-export const DEFAULT_FONT_POOL = [
-  "Inter",
-  "Geist",
-  "DM Sans",
-  "Manrope",
-  "Plus Jakarta Sans",
-  "Space Grotesk",
-  "IBM Plex Sans",
-  "Work Sans",
-  "Outfit",
-  "Sora",
-  "Fraunces",
-  "Instrument Serif",
-  "Newsreader",
-];
 
 /** Deterministic PRNG so a seed reproduces the same system. */
 export function seededRandom(seed: number): () => number {
@@ -52,7 +36,6 @@ export function randomizeConfig(
   config: SystemConfig,
   locks: Iterable<LockKey> = [],
   rand: () => number = Math.random,
-  fontPool: readonly string[] = DEFAULT_FONT_POOL,
 ): SystemConfig {
   const locked = new Set(locks);
   const next: SystemConfig = structuredClone(config);
@@ -79,10 +62,14 @@ export function randomizeConfig(
     next.spacing = { ...preset, add: [], remove: [] };
   }
   if (!locked.has("radius")) next.radius = { ...pick(rand, Object.values(RADIUS_PRESETS)) };
-  if (!locked.has("fonts")) {
-    next.typography.headingFamily = pick(rand, fontPool);
-    next.typography.bodyFamily = rand() < 0.5 ? next.typography.headingFamily : pick(rand, fontPool);
-  }
+  // Fonts only ever come from vetted pairings (see pairings.ts / docs/font-pairing.md).
+  const fonts = pickPairing(
+    rand,
+    { heading: next.typography.headingFamily, body: next.typography.bodyFamily },
+    { heading: locked.has("headingFont"), body: locked.has("bodyFont") },
+  );
+  next.typography.headingFamily = fonts.heading;
+  next.typography.bodyFamily = fonts.body;
   if (!locked.has("typeScale")) {
     next.typography.scaleRatio = pick(rand, Object.values(SCALE_RATIOS).slice(1, 6));
     next.typography.overrides = {};

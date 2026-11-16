@@ -22,7 +22,7 @@ export function RadiusPanel() {
 
   return (
     <>
-      <Field label="Style" help="Start from a preset, then set any size to an exact px.">
+      <Field label="Style" lock="radius" help="Start from a preset, then set any size to an exact px.">
         <Segmented
           label="Radius style"
           value={preset}

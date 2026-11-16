@@ -4,7 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { FontFamily } from "@/lib/google-fonts";
 
 let catalogue: Promise<FontFamily[]> | null = null;
-function loadCatalogue(): Promise<FontFamily[]> {
+export function loadCatalogue(): Promise<FontFamily[]> {
   catalogue ??= fetch("/api/fonts")
     .then((r) => (r.ok ? r.json() : Promise.reject(new Error("fonts"))))
     .catch(() => {

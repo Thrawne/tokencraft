@@ -1,6 +1,11 @@
 "use client";
 
 import {
+  FONT_PAIRINGS,
+  bodiesFor,
+  findPairing,
+  headingsFor,
+  type FontPairing,
   baselineGrid,
   generateSpacing,
   generateTextStyles,
@@ -11,8 +16,88 @@ import {
 } from "@tokencraft/core";
 import { useState } from "react";
 import { useBuilder } from "@/lib/store";
-import { Field, GhostButton, MetricField, NumberInput, Segmented, ToggleRow } from "../ui";
+import { Field, GhostButton, LockToggle, MetricField, NumberInput, Segmented, ToggleRow } from "../ui";
 import { FontPicker } from "./FontPicker";
+
+const MOOD_LABEL: Record<FontPairing["mood"], string> = {
+  neutral: "Neutral",
+  editorial: "Editorial",
+  friendly: "Friendly",
+  technical: "Technical",
+  elegant: "Elegant",
+  bold: "Bold",
+};
+
+/**
+ * Shows whether the current fonts are a vetted pair, and up to three vetted
+ * alternatives that respect the font locks. One click applies a pair.
+ */
+function PairingSuggestions() {
+  const { headingFamily: heading, bodyFamily: body } = useBuilder((s) => s.config.typography);
+  const locks = useBuilder((s) => s.locks);
+  const update = useBuilder((s) => s.update);
+  const hLocked = locks.includes("headingFont");
+  const bLocked = locks.includes("bodyFont");
+  const current = findPairing(heading, body);
+
+  const seen = new Set([`${heading}|${body}`]);
+  const options: FontPairing[] = [];
+  const add = (list: FontPairing[]) => {
+    for (const p of list) {
+      const k = `${p.heading}|${p.body}`;
+      if (options.length >= 3 || seen.has(k)) continue;
+      if (hLocked && p.heading !== heading) continue;
+      if (bLocked && p.body !== body) continue;
+      seen.add(k);
+      options.push(p);
+    }
+  };
+  if (!bLocked) add(bodiesFor(heading));
+  if (!hLocked) add(headingsFor(body));
+  // Nothing matches either font: offer one pair per mood.
+  if (options.length === 0 && !hLocked && !bLocked) {
+    add(Object.keys(MOOD_LABEL).map((m) => FONT_PAIRINGS.find((p) => p.mood === m)!).filter(Boolean));
+  }
+
+  return (
+    <div className="flex flex-col gap-2 rounded-[16px] bg-ink/[0.03] p-2">
+      {/* Concentric: chips 8 + padding 8 = box 16. */}
+      {current ? (
+        <span className="flex flex-col gap-0.5 px-1 pt-1">
+          <span className="text-help text-ink">
+            Vetted pairing <span className="text-ink/40">·</span> {MOOD_LABEL[current.mood]}
+          </span>
+          <span className="text-help text-ink/50">{current.note}</span>
+        </span>
+      ) : (
+        <span className="px-1 pt-1 text-help text-ink/64">This pair isn’t in the vetted list. Try one of these:</span>
+      )}
+      {options.length > 0 && (
+        <div className="flex flex-col gap-1">
+          {current && <span className="px-1 text-help text-ink/50">Also works well</span>}
+          {options.map((p) => (
+            <button
+              key={`${p.heading}|${p.body}`}
+              onClick={() =>
+                update((d) => {
+                  d.typography.headingFamily = p.heading;
+                  d.typography.bodyFamily = p.body;
+                })
+              }
+              title={p.note}
+              className="tc-press flex items-center justify-between gap-2 rounded-chip bg-paper px-2 py-1.5 text-left text-help shadow-ring hover:bg-ink/[0.02]"
+            >
+              <span className="truncate text-ink">
+                {p.heading} <span className="text-ink/40">+</span> {p.body}
+              </span>
+              <span className="shrink-0 text-ink/40">{MOOD_LABEL[p.mood]}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 const WEIGHTS = [100, 200, 300, 400, 500, 600, 700, 800, 900];
 const WEIGHT_ROLES: Array<keyof TypographyConfig["weights"]> = ["regular", "medium", "semibold", "bold"];
@@ -164,18 +249,25 @@ export function TypePanel() {
 
   return (
     <>
-      <Field label="Fonts" help="Any Google Font. Local fonts come in a later batch.">
+      <Field label="Fonts" help="Any Google Font. Randomize only picks vetted pairings.">
         <div className="flex flex-col gap-1.5">
-          <span className="text-help text-ink/50">Headings</span>
+          <span className="flex items-center justify-between">
+            <span className="text-help text-ink/50">Headings</span>
+            <LockToggle lockKey="headingFont" />
+          </span>
           <FontPicker label="Heading font" value={type.headingFamily} onChange={(f) => update((d) => void (d.typography.headingFamily = f))} />
         </div>
         <div className="flex flex-col gap-1.5">
-          <span className="text-help text-ink/50">Body</span>
+          <span className="flex items-center justify-between">
+            <span className="text-help text-ink/50">Body</span>
+            <LockToggle lockKey="bodyFont" />
+          </span>
           <FontPicker label="Body font" value={type.bodyFamily} onChange={(f) => update((d) => void (d.typography.bodyFamily = f))} />
         </div>
+        <PairingSuggestions />
       </Field>
 
-      <Field label="Scale" help="Sizes grow from the base by the ratio. Line-heights snap to your spacing grid.">
+      <Field label="Scale" lock="typeScale" help="Sizes grow from the base by the ratio. Line-heights snap to your spacing grid.">
         <div className="grid grid-cols-[96px_1fr] gap-3">
           <div className="flex flex-col gap-1.5">
             <span className="text-help text-ink/50">Base size</span>

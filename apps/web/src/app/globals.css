@@ -159,3 +159,19 @@ input[type="color"]::-moz-color-swatch {
     animation: tc-view-fade 120ms ease;
   }
 }
+
+/* Modals stay centred (not origin-aware) and settle in quickly. */
+.tc-dialog {
+  animation: tc-dialog-in 200ms var(--ease-out);
+}
+@keyframes tc-dialog-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tc-dialog {
+    animation: tc-view-fade 120ms ease;
+  }
+}

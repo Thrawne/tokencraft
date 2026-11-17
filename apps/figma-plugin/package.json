@@ -1,0 +1,12 @@
+{
+  "name": "@tokencraft/figma-plugin",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Import a TokenCraft design system into Figma as variables and text styles; re-import updates in place.",
+  "scripts": {
+    "test": "node --test test/"
+  },
+  "devDependencies": {
+    "@figma/plugin-typings": "^1.142.0"
+  }
+}

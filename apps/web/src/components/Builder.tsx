@@ -75,7 +75,7 @@ function Randomize() {
         onClick={randomize}
         disabled={allLocked}
         title={allLocked ? "Everything is locked" : "Shuffle everything that isn’t locked"}
-        className="tc-press flex h-8 items-center gap-[5px] rounded-[10px] border border-g-150 bg-field px-2 text-[14px] tracking-[-0.01em] text-[#171717] hover:bg-g-25 disabled:text-g-400"
+        className="tc-press flex h-8 items-center gap-[5px] whitespace-nowrap rounded-[10px] border border-g-150 bg-field px-2 text-[14px] tracking-[-0.01em] text-[#171717] hover:bg-g-25 disabled:text-g-400"
       >
         <Dices size={16} /> Randomize
       </button>
@@ -116,7 +116,7 @@ function SectionSwitcher() {
               role="radio"
               aria-checked={s.id === section}
               onClick={() => (setSection(s.id), setOpen(false))}
-              className={`tc-press rounded-[10px] px-3 py-1.5 text-[14px] leading-5 tracking-[-0.01em] ${
+              className={`tc-press whitespace-nowrap rounded-[10px] px-3 py-1.5 text-[14px] leading-5 tracking-[-0.01em] ${
                 s.id === section ? "bg-white text-[#171717] shadow-btn" : "text-g-500 hover:text-[#171717]"
               }`}
             >
@@ -126,7 +126,7 @@ function SectionSwitcher() {
         </div>
       ) : (
         <button onClick={() => setOpen(true)} aria-haspopup="true" aria-expanded={false} aria-label={`Section: ${current.label}. Change section`} className="tc-press flex items-center">
-          <span className="rounded-[10px] bg-white px-3 py-1.5 text-[14px] leading-5 tracking-[-0.01em] text-[#171717] shadow-btn">{current.label}</span>
+          <span className="whitespace-nowrap rounded-[10px] bg-white px-3 py-1.5 text-[14px] leading-5 tracking-[-0.01em] text-[#171717] shadow-btn">{current.label}</span>
           <span className="flex p-1.5 text-g-500">
             <ChevronsUpDown size={20} />
           </span>
@@ -167,7 +167,7 @@ export function Builder() {
         </div>
         <span className="flex items-center gap-2">
           <Randomize />
-          <button onClick={() => setExporting(true)} className="tc-press flex h-8 items-center gap-2 rounded-[12px] bg-[#171717] px-3 text-[14px] tracking-[-0.008em] text-[#fdfdfd]">
+          <button onClick={() => setExporting(true)} className="tc-press flex h-8 items-center gap-2 whitespace-nowrap rounded-[12px] bg-[#171717] px-3 text-[14px] tracking-[-0.008em] text-[#fdfdfd]">
             <Download2 size={16} /> Export
           </button>
         </span>

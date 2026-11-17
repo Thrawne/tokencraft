@@ -34,6 +34,9 @@ const SECTIONS = [
   { id: "components", label: "Components", icon: Box },
 ] as const satisfies ReadonlyArray<{ id: string; label: string; icon: unknown; edit?: PanelSection }>;
 
+/** Single-line text that truncates with an ellipsis instead of wrapping. */
+const oneLine: CSSProperties = { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 };
+
 const mono: CSSProperties = { fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", fontSize: 13, lineHeight: "18px", letterSpacing: 0 };
 const hexOf = (t?: ResolvedToken) => ((t?.value as ColorValue | undefined)?.hex ?? "").toUpperCase();
 const pxOf = (t?: ResolvedToken) => (t?.value as DimensionValue | undefined)?.value ?? 0;
@@ -101,7 +104,7 @@ function Pill({ children, unit, swatch }: { children: ReactNode; unit?: string; 
   return (
     <span style={{ ...mono, display: "inline-flex", alignItems: "center", gap: v("spacing-sm"), minWidth: 140, padding: `${v("spacing-xs")} ${v("spacing-sm")}`, borderRadius: v("radius-field"), background: v("color-neutral-100"), color: v("color-foreground") }}>
       {swatch && <span aria-hidden style={{ width: 14, height: 14, borderRadius: 4, background: swatch, boxShadow: "inset 0 0 0 1px rgb(0 0 0 / 0.12)", flexShrink: 0 }} />}
-      <span style={{ flex: 1 }}>{children}</span>
+      <span style={{ flex: 1, ...oneLine }}>{children}</span>
       {unit && <span style={{ color: v("color-muted-foreground") }}>{unit}</span>}
     </span>
   );
@@ -156,7 +159,9 @@ function TokenRow({ name, usage, children }: { name: string; usage?: string; chi
   const cell: CSSProperties = { padding: `${v("spacing-md")} ${v("spacing-xl")}`, borderBottom: `1px solid ${v("color-border")}`, display: "flex", alignItems: "center", minWidth: 0 };
   return (
     <>
-      <span style={{ ...cell, ...mono, color: v("color-foreground") }}>{name}</span>
+      <span title={name} style={{ ...cell, ...mono, color: v("color-foreground") }}>
+        <span style={oneLine}>{name}</span>
+      </span>
       <span style={{ ...cell, paddingLeft: v("spacing-lg"), borderLeft: `1px solid ${v("color-border")}`, flexDirection: "column", alignItems: "flex-start", gap: v("spacing-xs") }}>{children}</span>
       <span style={{ ...cell, padding: `${v("spacing-md")} ${v("spacing-md")}`, justifyContent: "center" }}>
         <Note usage={usage} />
@@ -177,9 +182,10 @@ function Cover({ name, tagline }: { name: string; tagline: string }) {
   });
   return (
     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", alignItems: "center", gap: v("spacing-xl"), padding: v("spacing-xl"), borderBottom: `1px solid ${v("color-border")}`, background: v("color-surface"), minHeight: 260 }}>
-      <div style={{ display: "flex", flexDirection: "column", gap: v("spacing-md") }}>
-        <span style={{ ...text("h1"), fontSize: 72, lineHeight: 1, letterSpacing: "-0.03em", color: v("color-foreground") }}>{name}</span>
-        <span style={{ ...text("body-sm"), ...muted }}>{tagline}</span>
+      {/* Container query: the wordmark shrinks to fit its column, and only truncates past that. */}
+      <div style={{ display: "flex", flexDirection: "column", gap: v("spacing-md"), minWidth: 0, containerType: "inline-size" }}>
+        <span title={name} style={{ ...text("h1"), ...oneLine, fontSize: "clamp(36px, 15cqw, 72px)", lineHeight: 1.1, letterSpacing: "-0.03em", color: v("color-foreground") }}>{name}</span>
+        <span title={tagline} style={{ ...text("body-sm"), ...oneLine, ...muted }}>{tagline}</span>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(6, 1fr)", gridAutoRows: 44, gap: 6 }}>
         <span style={tile(v("color-accent"), 2, 2)} />

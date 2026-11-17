@@ -9,9 +9,12 @@ import Dexie, { type Table } from "dexie";
  */
 class TokenCraftDB extends Dexie {
   systems!: Table<DesignSystem, string>;
+  /** Small key–value store, e.g. the Claude folder handle (handles are storable in IndexedDB). */
+  settings!: Table<{ key: string; value: unknown }, string>;
   constructor() {
     super("tokencraft");
     this.version(1).stores({ systems: "id, updatedAt, name" });
+    this.version(2).stores({ systems: "id, updatedAt, name", settings: "key" });
   }
 }
 
@@ -36,4 +39,16 @@ export async function putSystem(system: DesignSystem): Promise<void> {
 
 export async function deleteSystem(id: string): Promise<void> {
   await db().systems.delete(id);
+}
+
+export async function getSetting<T>(key: string): Promise<T | undefined> {
+  return (await db().settings.get(key))?.value as T | undefined;
+}
+
+export async function setSetting(key: string, value: unknown): Promise<void> {
+  await db().settings.put({ key, value });
+}
+
+export async function deleteSetting(key: string): Promise<void> {
+  await db().settings.delete(key);
 }

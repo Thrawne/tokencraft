@@ -71,7 +71,7 @@ export function Field({
           >
             <Down size={20} className={`transition-transform duration-150 ${open ? "" : "-rotate-90"}`} />
           </button>
-          <h3 className="flex-1 text-[16px] font-semibold leading-6 tracking-[-0.03em] text-g-900">{label}</h3>
+          <h3 title={label} className="min-w-0 flex-1 truncate text-[16px] font-semibold leading-6 tracking-[-0.03em] text-g-900">{label}</h3>
           {aside}
           {lock && <LockToggle lockKey={lock} />}
         </div>
@@ -86,7 +86,7 @@ export function Field({
 export function Label({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
   return (
     <span className="flex items-center justify-between">
-      <span className="text-[14px] leading-5 tracking-[-0.01em] text-g-900">{children}</span>
+      <span className="min-w-0 truncate text-[14px] leading-5 tracking-[-0.01em] text-g-900">{children}</span>
       {aside}
     </span>
   );
@@ -112,7 +112,8 @@ export function Segmented<T extends string>({
           role="radio"
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
-          className={`tc-press h-8 flex-1 rounded-[10px] px-3 text-[14px] tracking-[-0.01em] ${
+          title={o.label}
+          className={`tc-press h-8 min-w-0 flex-1 truncate rounded-[10px] px-3 text-[14px] tracking-[-0.01em] ${
             value === o.value ? "bg-white text-g-900 shadow-btn" : "text-g-500 hover:text-g-900"
           }`}
         >
@@ -322,7 +323,7 @@ export function StepChip({
       <label className="relative w-8 shrink-0 cursor-pointer" style={{ background: color }}>
         <input type="color" aria-label={`Edit ${name}`} value={color} onChange={(e) => onEdit(e.target.value)} className="absolute inset-0 size-full opacity-0" />
       </label>
-      <span className="flex items-center gap-1 border-l border-g-100 p-1.5 font-mono text-[14px] leading-5 tracking-[-0.01em] text-g-600">
+      <span className="flex items-center gap-1 whitespace-nowrap border-l border-g-100 p-1.5 font-mono text-[14px] leading-5 tracking-[-0.01em] text-g-600">
         {name}
         {customised && <span aria-label="edited" className="size-1.5 rounded-full bg-[#008bfe]" />}
       </span>
@@ -355,7 +356,7 @@ export function Chip({
 }) {
   return (
     <span className="inline-flex h-[34px] items-stretch overflow-hidden rounded-[8px] border border-g-100 bg-g-50">
-      <span className="flex items-center gap-1.5 px-2 font-mono text-[14px] leading-5 tracking-[-0.01em] text-g-600">
+      <span className="flex items-center gap-1.5 whitespace-nowrap px-2 font-mono text-[14px] leading-5 tracking-[-0.01em] text-g-600">
         {icon && <span className="text-g-400">{icon}</span>}
         {children}
         {value !== undefined && <span className="text-g-400">{value}</span>}
@@ -372,7 +373,7 @@ export function Chip({
 /** A quiet token name tag, e.g. "radius-sm" beside a title. */
 export function TokenTag({ icon, children }: { icon?: ReactNode; children: ReactNode }) {
   return (
-    <span className="inline-flex h-6 items-center gap-1 rounded-[4px] bg-g-50 px-1.5 font-mono text-[13px] tracking-[-0.01em] text-g-400">
+    <span className="inline-flex h-6 shrink-0 items-center gap-1 whitespace-nowrap rounded-[4px] bg-g-50 px-1.5 font-mono text-[13px] tracking-[-0.01em] text-g-400">
       {icon}
       {children}
     </span>
@@ -416,7 +417,7 @@ export function AddButton({ onClick, label = "Add" }: { onClick: () => void; lab
   return (
     <button
       onClick={onClick}
-      className="tc-press inline-flex h-[34px] items-center gap-1 rounded-[8px] border border-dashed border-g-100 px-2.5 text-[14px] tracking-[-0.01em] text-g-400 hover:border-g-400 hover:text-g-600"
+      className="tc-press inline-flex h-[34px] items-center gap-1 whitespace-nowrap rounded-[8px] border border-dashed border-g-100 px-2.5 text-[14px] tracking-[-0.01em] text-g-400 hover:border-g-400 hover:text-g-600"
     >
       {label}
       <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden>
@@ -454,7 +455,7 @@ export function ToggleRow({ label, help, checked, onChange }: { label: string; h
 
 export function GhostButton({ children, onClick, label }: { children: ReactNode; onClick: () => void; label?: string }) {
   return (
-    <button aria-label={label} onClick={onClick} className="tc-press inline-flex h-6 items-center gap-1 rounded-[6px] px-1.5 text-[12px] text-g-500 hover:bg-g-50 hover:text-g-900">
+    <button aria-label={label} onClick={onClick} className="tc-press inline-flex h-6 shrink-0 items-center gap-1 whitespace-nowrap rounded-[6px] px-1.5 text-[12px] text-g-500 hover:bg-g-50 hover:text-g-900">
       {children}
     </button>
   );

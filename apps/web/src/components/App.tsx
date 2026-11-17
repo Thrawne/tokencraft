@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { restoreFolder } from "@/lib/claude-folder";
 import { getSystem } from "@/lib/db";
 import { useBuilder } from "@/lib/store";
 import { Builder } from "./Builder";
@@ -16,6 +17,8 @@ export function App() {
   const system = useBuilder((s) => s.system);
   const [route, setRoute] = useState<string | null | undefined>(undefined);
   const [missing, setMissing] = useState(false);
+
+  useEffect(() => void restoreFolder(), []);
 
   useEffect(() => {
     const sync = () => setRoute(idFromHash());

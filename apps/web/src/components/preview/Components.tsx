@@ -27,6 +27,8 @@ import { muted, text, v } from "./kit";
 const medium = v("font-weight-medium") as CSSProperties["fontWeight"];
 const semibold = v("font-weight-semibold") as CSSProperties["fontWeight"];
 const ico = (size = 16, color = "currentColor"): CSSProperties => ({ width: size, height: size, flexShrink: 0, color });
+/** Single-line text that truncates with an ellipsis instead of wrapping. */
+const oneLine: CSSProperties = { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 };
 
 /* ── Primitives ─────────────────────────────────────────────────── */
 
@@ -273,9 +275,9 @@ function UpgradeSubscription() {
       }}
     >
       <Radio checked={plan === id} />
-      <span style={{ display: "flex", flexDirection: "column", gap: v("spacing-xs") }}>
-        <span style={{ ...text("body-sm"), fontWeight: medium, color: v("color-foreground") }}>{title}</span>
-        <span style={{ ...text("body-xs"), color: v("color-foreground") }}>{sub}</span>
+      <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: v("spacing-xs") }}>
+        <span style={{ ...text("body-sm"), ...oneLine, fontWeight: medium, color: v("color-foreground") }} title={title}>{title}</span>
+        <span style={{ ...text("body-xs"), ...oneLine, color: v("color-foreground") }} title={sub}>{sub}</span>
       </span>
     </button>
   );
@@ -332,9 +334,9 @@ function TeamMembers() {
         {people.map(([l, n, e, role]) => (
           <div key={n} style={{ display: "flex", alignItems: "center", gap: v("spacing-md") }}>
             <Avatar letter={l} />
-            <span style={{ flex: 1, display: "flex", flexDirection: "column" }}>
-              <span style={{ ...text("body-sm"), fontWeight: medium, color: v("color-foreground") }}>{n}</span>
-              <span style={{ ...text("body-xs"), ...muted }}>{e}</span>
+            <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
+              <span style={{ ...text("body-sm"), ...oneLine, fontWeight: medium, color: v("color-foreground") }}>{n}</span>
+              <span style={{ ...text("body-xs"), ...oneLine, ...muted }}>{e}</span>
             </span>
             <SelectBtn>{role}</SelectBtn>
           </div>
@@ -378,7 +380,7 @@ function CreateAccount() {
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: v("spacing-md") }}>
         <span style={{ flex: 1, height: 1, background: v("color-border") }} />
-        <span style={{ ...text("body-xs"), textTransform: "uppercase", letterSpacing: "0.04em", ...muted }}>Or continue with</span>
+        <span style={{ ...text("body-xs"), whiteSpace: "nowrap", textTransform: "uppercase", letterSpacing: "0.04em", ...muted }}>Or continue with</span>
         <span style={{ flex: 1, height: 1, background: v("color-border") }} />
       </div>
       <Field label="Email">
@@ -405,9 +407,9 @@ function Chat() {
     <Card>
       <div style={{ display: "flex", alignItems: "center", gap: v("spacing-md") }}>
         <Avatar letter="E" />
-        <span style={{ flex: 1, display: "flex", flexDirection: "column" }}>
-          <span style={{ ...text("body-sm"), fontWeight: medium, color: v("color-foreground") }}>Ethan Thompson</span>
-          <span style={{ ...text("body-xs"), ...muted }}>e@example.com</span>
+        <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
+          <span style={{ ...text("body-sm"), ...oneLine, fontWeight: medium, color: v("color-foreground") }}>Ethan Thompson</span>
+          <span style={{ ...text("body-xs"), ...oneLine, ...muted }}>e@example.com</span>
         </span>
         <Btn style={{ width: 32, padding: 0, borderRadius: v("radius-full") }}>
           <Plus style={ico(16)} />
@@ -447,14 +449,14 @@ function RepoCard() {
     <Card>
       <div style={{ display: "flex", alignItems: "flex-start", gap: v("spacing-lg") }}>
         <span style={{ flex: 1, display: "flex", flexDirection: "column", gap: v("spacing-xs") }}>
-          <span style={{ ...text("h6"), fontWeight: semibold, color: v("color-foreground") }}>tokencraft</span>
+          <span style={{ ...text("h6"), ...oneLine, fontWeight: semibold, color: v("color-foreground") }}>tokencraft</span>
           <span style={{ ...text("body-sm"), ...muted }}>A visual editor for shadcn/ui components with beautiful, connected design tokens.</span>
         </span>
         <Btn>
           <Star style={ico(14)} /> Star
         </Btn>
       </div>
-      <div style={{ display: "flex", gap: v("spacing-xl"), ...text("body-xs"), ...muted }}>
+      <div style={{ display: "flex", gap: v("spacing-xl"), whiteSpace: "nowrap", ...text("body-xs"), ...muted }}>
         <span style={{ display: "inline-flex", alignItems: "center", gap: v("spacing-xs") }}>
           <span style={{ width: 10, height: 10, borderRadius: v("radius-full"), background: v("color-accent") }} /> TypeScript
         </span>
@@ -488,7 +490,7 @@ function MiniCalendar() {
     <section style={{ width: 250, flexShrink: 0, background: v("color-background"), border: `1px solid ${v("card-border")}`, borderRadius: v("radius-lg"), padding: v("spacing-lg"), display: "flex", flexDirection: "column", gap: v("spacing-md") }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <ChevronLeft style={ico(16, v("color-foreground"))} />
-        <span style={{ ...text("body-sm"), fontWeight: medium, color: v("color-foreground") }}>June 2025</span>
+        <span style={{ ...text("body-sm"), whiteSpace: "nowrap", fontWeight: medium, color: v("color-foreground") }}>June 2025</span>
         <ChevronRight style={ico(16, v("color-foreground"))} />
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", rowGap: v("spacing-sm"), textAlign: "center" }}>
@@ -652,9 +654,9 @@ function ShareDocument() {
         {people.map(([l, n, e, role]) => (
           <div key={n} style={{ display: "flex", alignItems: "center", gap: v("spacing-md") }}>
             <Avatar letter={l} />
-            <span style={{ flex: 1, display: "flex", flexDirection: "column" }}>
-              <span style={{ ...text("body-sm"), fontWeight: medium, color: v("color-foreground") }}>{n}</span>
-              <span style={{ ...text("body-xs"), ...muted }}>{e}</span>
+            <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
+              <span style={{ ...text("body-sm"), ...oneLine, fontWeight: medium, color: v("color-foreground") }}>{n}</span>
+              <span style={{ ...text("body-xs"), ...oneLine, ...muted }}>{e}</span>
             </span>
             <SelectBtn>{role}</SelectBtn>
           </div>

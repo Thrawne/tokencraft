@@ -4,8 +4,12 @@ import { exportSystem, updateSystem, type DTCGValueFormat, type ExportFormat } f
 import { Check, Copy, Download, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useBuilder } from "@/lib/store";
+import { ClaudePanel } from "./ClaudePanel";
 
-const FORMATS: Array<{ id: ExportFormat; title: string; body: string }> = [
+type Choice = ExportFormat | "claude";
+
+const FORMATS: Array<{ id: Choice; title: string; body: string }> = [
+  { id: "claude", title: "Claude", body: "Connect once; Claude can load every system you make, always the latest. Or download a Skill." },
   { id: "dtcg", title: "Design tokens (JSON)", body: "W3C DTCG format with aliases. For Figma plugins, Style Dictionary and other tools." },
   { id: "css", title: "CSS variables", body: "Every token as a custom property, plus a class for each text style." },
   { id: "tailwind", title: "Tailwind v4", body: "An @theme file: bg-accent, p-4 on your base unit, rounded-md, text-h1…" },
@@ -25,12 +29,13 @@ function download(filename: string, mime: string, content: string) {
 export function ExportDialog({ onClose }: { onClose: () => void }) {
   const system = useBuilder((s) => s.system);
   const config = useBuilder((s) => s.config);
-  const [format, setFormat] = useState<ExportFormat>("dtcg");
+  const [format, setFormat] = useState<Choice>("claude");
   const [values, setValues] = useState<DTCGValueFormat>("strings");
   const [copied, setCopied] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
 
-  const file = useMemo(() => (system ? exportSystem(updateSystem(system, config), format, values) : null), [system, config, format, values]);
+  const current = useMemo(() => (system ? updateSystem(system, config) : null), [system, config]);
+  const file = useMemo(() => (current && format !== "claude" ? exportSystem(current, format, values) : null), [current, format, values]);
 
   useEffect(() => {
     closeRef.current?.focus();
@@ -41,10 +46,11 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
 
   useEffect(() => setCopied(false), [format]);
 
-  if (!file || !system) return null;
+  if (!system || !current) return null;
 
   const copy = async () => {
     try {
+      if (!file) return;
       await navigator.clipboard.writeText(file.content);
       setCopied(true);
       setTimeout(() => setCopied(false), 1600);
@@ -53,8 +59,8 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
     }
   };
 
-  const lines = file.content.split("\n").length;
-  const kb = (new Blob([file.content]).size / 1024).toFixed(1);
+  const lines = file ? file.content.split("\n").length : 0;
+  const kb = file ? (new Blob([file.content]).size / 1024).toFixed(1) : "0";
 
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-ink/20 p-6" onClick={onClose}>
@@ -70,7 +76,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
             <h2 id="export-title" className="text-label">
               Export “{system.name}”
             </h2>
-            <p className="text-help text-ink/50">The file name stays the same each time, so a new export replaces the old one.</p>
+            <p className="text-help text-ink/50">File names stay the same each time, so a new export replaces the old one.</p>
           </div>
           <button ref={closeRef} onClick={onClose} aria-label="Close" className="tc-press flex size-8 items-center justify-center rounded-chip text-ink/50 hover:bg-ink/[0.05] hover:text-ink">
             <X size={16} />
@@ -94,7 +100,9 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
             ))}
           </div>
 
+          {format === "claude" && <ClaudePanel system={current} />}
           {/* Preview */}
+          {file && (
           <div className="flex min-h-0 min-w-0 flex-col">
             <div className="flex items-center justify-between gap-3 px-4 py-3">
               <span className="truncate font-mono text-help text-ink/64">
@@ -148,6 +156,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
               {file.content}
             </pre>
           </div>
+          )}
         </div>
       </div>
     </div>

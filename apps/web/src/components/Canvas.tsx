@@ -50,7 +50,7 @@ function CanvasTabs({ value, onChange }: { value: CanvasView; onChange: (v: Canv
           data-tab={t.id}
           aria-selected={value === t.id}
           onClick={() => onChange(t.id)}
-          className="tc-press relative flex h-8 items-center gap-[5px] rounded-[10px] px-3 text-[14px] tracking-[-0.01em] text-[#171717]"
+          className="tc-press relative flex h-8 shrink-0 items-center gap-[5px] whitespace-nowrap rounded-[10px] px-3 text-[14px] tracking-[-0.01em] text-[#171717]"
         >
           {t.icon}
           {t.label}
@@ -75,7 +75,7 @@ export function Canvas() {
       <div className="flex h-16 shrink-0 items-center justify-between pr-1">
         <CanvasTabs value={view} onChange={setView} />
         {view !== "details" && scale && (
-          <span className="text-[13px] tabular-nums text-g-400" title="Design width and zoom">
+          <span className="shrink-0 whitespace-nowrap text-[13px] tabular-nums text-g-400" title="Design width and zoom">
             {scale.width}px · {Math.round(scale.scale * 100)}%
           </span>
         )}

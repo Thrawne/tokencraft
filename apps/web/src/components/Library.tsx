@@ -3,6 +3,7 @@
 import { createSystem, duplicateSystem, slugify, generateNeutralRamp, generateRamp, type DesignSystem } from "@tokencraft/core";
 import { Copy, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { mirrorSystem, unmirrorSystem } from "@/lib/claude-folder";
 import { deleteSystem, listSystems, putSystem } from "@/lib/db";
 import { Logo } from "./Logo";
 
@@ -128,6 +129,7 @@ export function Library({ onOpen }: { onOpen: (id: string) => void }) {
     const n = (systems?.length ?? 0) + 1;
     const sys = createSystem(n === 1 ? "My first system" : `Untitled system ${n}`);
     await putSystem(sys);
+    void mirrorSystem(sys);
     onOpen(sys.id);
   };
 
@@ -190,7 +192,9 @@ export function Library({ onOpen }: { onOpen: (id: string) => void }) {
                               const name = e.target.value.trim();
                               setRenaming(null);
                               if (name && name !== s.name) {
-                                await putSystem({ ...s, name, slug: slugify(name), updatedAt: new Date().toISOString() });
+                                const renamed = { ...s, name, slug: slugify(name), updatedAt: new Date().toISOString() };
+                                await putSystem(renamed);
+                                void mirrorSystem(renamed);
                                 void refresh();
                               }
                             }}
@@ -208,7 +212,9 @@ export function Library({ onOpen }: { onOpen: (id: string) => void }) {
                       <CardMenu
                         onRename={() => setRenaming(s.id)}
                         onDuplicate={async () => {
-                          await putSystem(duplicateSystem(s));
+                          const copy = duplicateSystem(s);
+                          await putSystem(copy);
+                          void mirrorSystem(copy);
                           void refresh();
                         }}
                         onDelete={() => setDeleting(s)}
@@ -228,6 +234,7 @@ export function Library({ onOpen }: { onOpen: (id: string) => void }) {
           onCancel={() => setDeleting(null)}
           onConfirm={async () => {
             await deleteSystem(deleting.id);
+            void unmirrorSystem(deleting.id);
             setDeleting(null);
             void refresh();
           }}

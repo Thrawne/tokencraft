@@ -2,6 +2,7 @@
 
 import { updateSystem, type DesignSystem } from "@tokencraft/core";
 import { useEffect } from "react";
+import { mirrorSystem } from "./claude-folder";
 import { putSystem } from "./db";
 import { useBuilder } from "./store";
 
@@ -24,6 +25,7 @@ export function useAutosave() {
       if (!sys) return;
       try {
         await putSystem(sys);
+        void mirrorSystem(sys); // keep the Claude folder in step (no-op if not connected)
         if (!pending && useBuilder.getState().system?.id === sys.id) useBuilder.getState().setSaveState("saved");
       } catch {
         useBuilder.getState().setSaveState("error");

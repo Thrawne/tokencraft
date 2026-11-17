@@ -7,8 +7,9 @@ import { useBuilder } from "@/lib/store";
 import { ClaudePanel } from "./ClaudePanel";
 import { FigmaPanel } from "./FigmaPanel";
 import { GuidelinesPanel } from "./GuidelinesPanel";
+import { ShadcnPanel } from "./ShadcnPanel";
 
-type Choice = ExportFormat | "claude" | "figma" | "guidelines";
+type Choice = ExportFormat | "claude" | "figma" | "guidelines" | "shadcn";
 
 const FORMATS: Array<{ id: Choice; title: string; body: string }> = [
   { id: "claude", title: "Claude", body: "Connect once; Claude can load every system you make, always the latest. Or download a Skill." },
@@ -17,6 +18,7 @@ const FORMATS: Array<{ id: Choice; title: string; body: string }> = [
   { id: "dtcg", title: "Design tokens (JSON)", body: "W3C DTCG format with aliases. For Style Dictionary, Tokens Studio and other tools." },
   { id: "css", title: "CSS variables", body: "Every token as a custom property, plus a class for each text style." },
   { id: "tailwind", title: "Tailwind v4", body: "An @theme file: bg-accent, p-4 on your base unit, rounded-md, text-h1…" },
+  { id: "shadcn", title: "shadcn/ui", body: "One command themes every shadcn component, in light and dark." },
 ];
 
 function download(filename: string, mime: string, content: string) {
@@ -39,7 +41,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
   const closeRef = useRef<HTMLButtonElement>(null);
 
   const current = useMemo(() => (system ? updateSystem(system, config) : null), [system, config]);
-  const file = useMemo(() => (current && format !== "claude" && format !== "figma" && format !== "guidelines" ? exportSystem(current, format, values) : null), [current, format, values]);
+  const file = useMemo(() => (current && format !== "claude" && format !== "figma" && format !== "guidelines" && format !== "shadcn" ? exportSystem(current, format, values) : null), [current, format, values]);
 
   useEffect(() => {
     closeRef.current?.focus();
@@ -89,7 +91,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
 
         <div className="grid min-h-0 flex-1 grid-cols-[280px_minmax(0,1fr)]">
           {/* Formats */}
-          <div role="radiogroup" aria-label="Format" className="flex flex-col gap-1 border-r border-ink/5 p-3">
+          <div role="radiogroup" aria-label="Format" className="flex min-h-0 flex-col gap-1 overflow-y-auto border-r border-ink/5 p-3">
             {FORMATS.map((f) => (
               <button
                 key={f.id}
@@ -107,6 +109,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
           {format === "claude" && <ClaudePanel system={current} />}
           {format === "figma" && <FigmaPanel system={current} />}
           {format === "guidelines" && <GuidelinesPanel system={current} />}
+          {format === "shadcn" && <ShadcnPanel system={current} />}
           {/* Preview */}
           {file && (
           <div className="flex min-h-0 min-w-0 flex-col">

@@ -29,6 +29,7 @@ function idFromHash(): string | null {
 /** Shared links stay open on phones (clients read them anywhere); everything else nudges to a computer. */
 export function App() {
   useAppTheme();
+  useFocusModality();
   const screen = <Screen />;
   return (
     <>
@@ -58,6 +59,21 @@ function useAppTheme() {
       /* fine */
     }
   }, [dark]);
+}
+
+/** Tab → keyboard travel (focus rings show); any click or tap → pointer (rings hide). See globals.css. */
+function useFocusModality() {
+  useEffect(() => {
+    const root = document.documentElement;
+    const onKey = (e: KeyboardEvent) => e.key === "Tab" && (root.dataset.focus = "keyboard");
+    const onPointer = () => (root.dataset.focus = "pointer");
+    window.addEventListener("keydown", onKey, true);
+    window.addEventListener("pointerdown", onPointer, true);
+    return () => {
+      window.removeEventListener("keydown", onKey, true);
+      window.removeEventListener("pointerdown", onPointer, true);
+    };
+  }, []);
 }
 
 function SmallScreenGate() {

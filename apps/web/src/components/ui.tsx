@@ -192,9 +192,10 @@ export function NumberInput({
 }
 
 /**
- * The design's slider: a grey-25 track with a dark fill up to the value, a white grip at
- * the fill's end and the value on the right. A native range input sits on top for
- * keyboard and screen-reader access.
+ * The design's slider (Figma 1004:13510): a grey-25 track, a grey-100 fill up to the value
+ * with a grey-300 grip at its end, and the value on the right. A native range input sits
+ * underneath for dragging, keyboard and screen readers. The value is its own text field on
+ * top, so clicking it to type never moves the slider.
  */
 export function DarkSlider({
   value,
@@ -216,20 +217,14 @@ export function DarkSlider({
   disabled?: boolean;
 }) {
   const pct = Math.max(0, Math.min(1, (Math.min(value, max) - min) / (max - min || 1)));
-  const fill = `max(28px, ${pct * 100}%)`;
-  const labelOnFill = pct > 0.82;
+  // Fill reaches past the grip (4px + 8px inset) even at the minimum.
+  const fill = `max(24px, ${pct * 100}%)`;
   return (
-    <div className={`relative h-9 overflow-hidden rounded-[8px] bg-g-25 ${disabled ? "opacity-60" : ""}`}>
-      <div className={`absolute inset-y-0 left-0 rounded-[8px] ${disabled ? "bg-g-150" : "bg-g-800"}`} style={{ width: fill }}>
-        <span className={`absolute right-2 top-1/2 h-5 w-1 -translate-y-1/2 rounded-full ${disabled ? "bg-paper/70" : "bg-paper"}`} />
+    <div className={`tc-slider relative h-9 overflow-hidden rounded-[8px] bg-g-25 ${disabled ? "opacity-60" : ""}`}>
+      {/* Track 8 radius; the fill is 12, so its leading end reads as a soft pill. */}
+      <div className="pointer-events-none absolute inset-y-0 left-0 rounded-[12px] bg-g-100" style={{ width: fill }}>
+        <span className="absolute right-2 top-1/2 h-5 w-1 -translate-y-1/2 rounded-full bg-g-300" />
       </div>
-      <span
-        className={`pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[14px] tracking-[-0.01em] tabular-nums ${
-          labelOnFill && !disabled ? "text-paper/80" : "text-g-500"
-        } ${labelOnFill ? "right-6" : ""}`}
-      >
-        {format(value)}
-      </span>
       <input
         type="range"
         aria-label={label}
@@ -241,7 +236,75 @@ export function DarkSlider({
         onChange={(e) => onChange?.(Number(e.target.value))}
         className="absolute inset-0 size-full cursor-ew-resize opacity-0 disabled:cursor-not-allowed"
       />
+      <SliderValue value={value} min={min} max={max} step={step} label={label} format={format} disabled={disabled || !onChange} onChange={(v) => onChange?.(v)} />
     </div>
+  );
+}
+
+/** The slider's value as an editable field: click to type, Enter or click away to apply, Esc to cancel. */
+function SliderValue({
+  value,
+  min,
+  max,
+  step,
+  label,
+  format,
+  disabled,
+  onChange,
+}: {
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  label: string;
+  format: (v: number) => string;
+  disabled: boolean;
+  onChange: (v: number) => void;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const shown = draft ?? format(value);
+  const commit = () => {
+    if (draft === null) return;
+    const n = parseFloat(draft.replace(",", "."));
+    if (Number.isFinite(n)) {
+      const snapped = Math.round(n / step) * step;
+      onChange(Math.min(max, Math.max(min, Number(snapped.toFixed(4)))));
+    }
+    setDraft(null);
+  };
+  if (disabled) {
+    return <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[14px] tracking-[-0.01em] tabular-nums text-g-500">{format(value)}</span>;
+  }
+  return (
+    <input
+      type="text"
+      inputMode="decimal"
+      aria-label={`${label}, exact value`}
+      value={shown}
+      size={Math.max(3, shown.length)}
+      onFocus={(e) => {
+        setDraft(String(value));
+        requestAnimationFrame(() => e.target.select());
+      }}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") (e.currentTarget as HTMLInputElement).blur();
+        if (e.key === "Escape") {
+          e.stopPropagation();
+          setDraft(null);
+          requestAnimationFrame(() => (e.target as HTMLInputElement).blur());
+        }
+        if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+          e.preventDefault();
+          const next = Math.min(max, Math.max(min, value + (e.key === "ArrowUp" ? step : -step) * (e.shiftKey ? 10 : 1)));
+          onChange(Number(next.toFixed(4)));
+          setDraft(String(Number(next.toFixed(4))));
+        }
+      }}
+      spellCheck={false}
+      className="absolute right-1 top-1/2 z-10 h-7 -translate-y-1/2 cursor-text rounded-[6px] bg-transparent px-2 text-right text-[14px] tracking-[-0.01em] tabular-nums text-g-500 outline-none transition-colors duration-150 hover:bg-g-50 hover:text-g-900 focus:bg-raised focus:text-g-900 focus:shadow-[0_0_0_1px_var(--color-g-400)]"
+    />
   );
 }
 

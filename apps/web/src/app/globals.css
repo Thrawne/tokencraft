@@ -17,6 +17,7 @@
   --color-g-50: #f2f2f2;
   --color-g-100: #e4e4e4;
   --color-g-150: #ececec;
+  --color-g-300: #adadad;
   --color-g-400: #919191;
   --color-g-500: #767676;
   --color-g-600: #5e5e5e;
@@ -91,6 +92,7 @@ html.tc-dark {
   --color-g-50: #282828;
   --color-g-100: #333333;
   --color-g-150: #2d2d2d;
+  --color-g-300: #5c5c5c;
   --color-g-400: #7c7c7c;
   --color-g-500: #959595;
   --color-g-600: #ababab;
@@ -112,7 +114,21 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/*
+ * Focus rings are for keyboard travel. App.tsx marks <html data-focus="keyboard"> when Tab
+ * is pressed and "pointer" on any click or tap; with a pointer, rings fade out (fields
+ * already darken their own border while you type).
+ */
 :focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--color-ink) 40%, transparent);
+  outline-offset: 2px;
+  transition: outline-color 150ms ease;
+}
+html:not([data-focus="keyboard"]) :focus-visible {
+  outline-color: transparent;
+}
+/* The range input is invisible, so the slider itself carries its keyboard ring. */
+html[data-focus="keyboard"] .tc-slider:has(input[type="range"]:focus-visible) {
   outline: 2px solid color-mix(in srgb, var(--color-ink) 40%, transparent);
   outline-offset: 2px;
 }

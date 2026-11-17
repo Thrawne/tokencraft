@@ -18,3 +18,4 @@ export * from "./icons";
 export * from "./share";
 export * from "./guidelines";
 export * from "./extract";
+export * from "./shadcn";

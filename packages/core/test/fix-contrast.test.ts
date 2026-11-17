@@ -42,3 +42,42 @@ describe("nearestPassingColor", () => {
     expect(dl).toBeGreaterThan(0);
   });
 });
+
+describe("text on colour preference", () => {
+  const fg = (c: SystemConfig, role: string) => resolveTree(buildTokens(c)).get(`semantic.color.${role}-foreground`)!.value as { hex: string };
+
+  it("auto picks the higher-contrast text; white and dark force it", () => {
+    const c = defaultConfig();
+    c.color.accent = "#0088fe"; // dark text contrasts more here
+    expect(fg(c, "accent").hex).not.toBe("#ffffff");
+    c.color.textOn = { accent: "white" };
+    expect(fg(c, "accent").hex).toBe("#ffffff");
+    c.color.textOn = { accent: "dark" };
+    expect(fg(c, "accent").hex).not.toBe("#ffffff");
+  });
+
+  it("the fix respects it: white text darkens the colour, dark text lightens it", () => {
+    const c = defaultConfig();
+    c.color.accent = "#0088fe";
+    c.color.textOn = { accent: "white" };
+    expect(check(c, "accent").passes).toBe(false);
+    const darker = nearestPassingColor(c, "accent")!;
+    expect(oklch(parse(darker))!.l).toBeLessThan(oklch(parse("#0088fe"))!.l);
+    c.color.accent = darker;
+    expect(check(c, "accent").passes).toBe(true);
+
+    const d = defaultConfig();
+    d.color.accent = "#4f46e5";
+    d.color.textOn = { accent: "dark" };
+    expect(check(d, "accent").passes).toBe(false);
+    const lighter = nearestPassingColor(d, "accent")!;
+    expect(oklch(parse(lighter))!.l).toBeGreaterThan(oklch(parse("#4f46e5"))!.l);
+  });
+
+  it("works per state", () => {
+    const c = defaultConfig();
+    c.color.textOn = { warning: "white" };
+    expect(fg(c, "warning").hex).toBe("#ffffff");
+    expect(fg(c, "info").hex).toBe("#ffffff");
+  });
+});

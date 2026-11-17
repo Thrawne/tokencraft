@@ -9,12 +9,13 @@ import {
   nearestPassingColor,
   type RampStep,
   type StateName,
+  type TextOnColor,
 } from "@tokencraft/core";
 import { useEffect, useMemo, useState } from "react";
 import { useBuilder } from "@/lib/store";
 import { useSystem } from "@/lib/use-system";
 import { Down, Refresh } from "../icons";
-import { AddButton, ColorInput, DarkSlider, Field, GhostButton, Label, StepChip } from "../ui";
+import { AddButton, ColorInput, DarkSlider, Field, GhostButton, Label, Segmented, StepChip } from "../ui";
 
 /** Stable empty list, so store selectors don't return a new array on every read. */
 const NONE: string[] = [];
@@ -68,6 +69,35 @@ function ContrastBadge({ role }: { role: "accent" | StateName }) {
         </button>
       )}
     </span>
+  );
+}
+
+/** "Text on it: Auto / White / Dark". Auto picks whichever contrasts more. */
+function TextOnControl({ role }: { role: "accent" | StateName }) {
+  const value: TextOnColor = useBuilder((s) => s.config.color.textOn?.[role] ?? "auto");
+  const update = useBuilder((s) => s.update);
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <span className="shrink-0 text-[13px] tracking-[-0.01em] text-g-500">Text on it</span>
+      <div className="w-[216px]">
+        <Segmented
+          label={`Text on ${role === "accent" ? "accent" : STATE_LABEL[role].toLowerCase()}`}
+          value={value}
+          options={[
+            { value: "auto", label: "Auto" },
+            { value: "white", label: "White" },
+            { value: "dark", label: "Dark" },
+          ]}
+          onChange={(v) =>
+            update((d) => {
+              const next = { ...d.color.textOn, [role]: v };
+              if (v === "auto") delete next[role];
+              d.color.textOn = next;
+            })
+          }
+        />
+      </div>
+    </div>
   );
 }
 
@@ -212,6 +242,7 @@ export function ColorPanel() {
         <div className="flex flex-col gap-2">
           <ColorInput value={color.accent} onChange={(v) => update((d) => void (d.color.accent = v))} label="Accent colour" trailing={<ContrastBadge role="accent" />} />
           <ContrastWarning role="accent" />
+          <TextOnControl role="accent" />
         </div>
         <ScaleChips name="accent" family={colorFamilyName(color.accent)} ramp={accent.ramp} anchor={accent.anchor} />
       </Field>
@@ -253,6 +284,7 @@ export function ColorPanel() {
             }
           />
           <ContrastWarning role={state} />
+          <TextOnControl role={state} />
         </div>
         <ScaleChips name={state} family={colorFamilyName(color.states[state])} ramp={stateRamp.ramp} anchor={stateRamp.anchor} />
       </Field>

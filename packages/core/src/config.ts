@@ -40,7 +40,14 @@ export interface ColorConfig {
    * saved before this existed still load.
    */
   removed?: string[];
+  /**
+   * Text colour on the accent and each state colour. "auto" (the default) picks whichever
+   * of white or neutral-900 contrasts more; "white" / "dark" force it, as brands often want.
+   */
+  textOn?: Partial<Record<"accent" | StateName, TextOnColor>>;
 }
+
+export type TextOnColor = "auto" | "white" | "dark";
 
 export const BODY_STYLES = ["lg", "md", "sm", "xs"] as const;
 export const HEADING_STYLES = ["h1", "h2", "h3", "h4", "h5", "h6"] as const;

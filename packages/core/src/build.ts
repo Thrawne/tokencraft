@@ -5,7 +5,7 @@ import {
   toColorValue,
   type Ramp,
 } from "./color";
-import { RAMP_STEPS, STATE_NAMES, type RampStep, type SystemConfig } from "./config";
+import { RAMP_STEPS, STATE_NAMES, type RampStep, type StateName, type SystemConfig } from "./config";
 import { baselineGrid, generateSpacing, nearestStep, spacingName } from "./spacing";
 import { alias, type Token, type TokenGroup, type TypographyValue } from "./types";
 import { generateTextStyles } from "./typography";
@@ -148,8 +148,12 @@ export function buildTokens(config: SystemConfig): TokenGroup {
     return alias(`${P}.color.${step && /^\d+$/.test(step) ? `${name}.${stepFor(name!, Number(step) as RampStep)}` : path}`);
   };
   const accentHex = effective("accent", accent.ramp, accent.anchor);
-  const onColor = (bg: string) =>
-    bestForeground(bg, ["#ffffff", neutral[900]]) === "#ffffff" ? c("white") : c("neutral.900");
+  const onColor = (bg: string, role: "accent" | StateName) => {
+    const pref = config.color.textOn?.[role] ?? "auto";
+    if (pref === "white") return c("white");
+    if (pref === "dark") return c("neutral.900");
+    return bestForeground(bg, ["#ffffff", neutral[900]]) === "#ffffff" ? c("white") : c("neutral.900");
+  };
 
   const semanticColor: TokenGroup = {
     $type: "color",
@@ -161,14 +165,14 @@ export function buildTokens(config: SystemConfig): TokenGroup {
     input: { $value: c("neutral.300") },
     ring: { $value: c(`accent.${accent.anchor}`) },
     accent: { $value: c(`accent.${accent.anchor}`) },
-    "accent-foreground": { $value: onColor(accentHex) },
+    "accent-foreground": { $value: onColor(accentHex, "accent") },
     "accent-subtle": { $value: c("accent.100") },
     "accent-text": { $value: c("accent.700") },
   };
   for (const s of STATE_NAMES) {
     const anchor = states[s].anchor;
     semanticColor[s] = { $value: c(`${s}.${anchor}`) };
-    semanticColor[`${s}-foreground`] = { $value: onColor(effective(s, states[s].ramp, anchor)) };
+    semanticColor[`${s}-foreground`] = { $value: onColor(effective(s, states[s].ramp, anchor), s) };
     semanticColor[`${s}-subtle`] = { $value: c(`${s}.100`) };
     semanticColor[`${s}-text`] = { $value: c(`${s}.700`) };
   }

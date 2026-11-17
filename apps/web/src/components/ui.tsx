@@ -20,6 +20,7 @@ const LOCK_NAMES: Record<LockKey, string> = {
   headingFont: "Heading font",
   bodyFont: "Body font",
   typeScale: "Type scale",
+  icons: "Icon library",
 };
 
 /** Lock beside a title: a locked part stays as it is when you randomize. */

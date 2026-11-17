@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, BarChart3, Check, Layers, Zap } from "lucide-react";
+import { SysIcon } from "./SysIcon";
 import type { CSSProperties, ReactNode } from "react";
 import { AreaChart, Avatar, Badge, Button, Card, Mark, Skel, fadeFoot, muted, text, v } from "./kit";
 
@@ -117,7 +117,7 @@ function Satellite() {
     >
       <span style={{ display: "flex", alignItems: "center", gap: v("spacing-sm") }}>
         <span style={{ ...W(28), borderRadius: v("radius-full"), background: v("color-success-subtle"), display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
-          <Check style={{ ...W(16), color: v("color-success-text") }} />
+          <SysIcon name="check" style={{ ...W(16), color: v("color-success-text") }} />
         </span>
         <span style={{ ...text("body-sm"), color: v("color-foreground"), fontWeight: v("font-weight-medium") as CSSProperties["fontWeight"] }}>Spring launch is on track</span>
       </span>
@@ -155,7 +155,7 @@ function Hero() {
       >
         <span style={{ ...text("body-xs"), padding: `0 ${v("spacing-sm")}`, borderRadius: v("radius-full"), background: v("color-accent-subtle"), color: v("color-accent-text") }}>New</span>
         Orbit 2.0 is here
-        <ArrowRight style={W(12)} />
+        <SysIcon name="arrow-right" style={W(12)} />
       </span>
       <h1 style={{ ...text("h1"), maxWidth: 760, color: v("color-foreground") }}>Plan, ship and measure in one calm workspace</h1>
       <p style={{ ...text("body-lg"), ...muted, maxWidth: 560 }}>
@@ -164,7 +164,7 @@ function Hero() {
       <span style={{ display: "flex", gap: v("spacing-md") }}>
         <Button>
           Start free
-          <ArrowRight style={W(14)} />
+          <SysIcon name="arrow-right" style={W(14)} />
         </Button>
         <Button variant="secondary">Book a demo</Button>
       </span>
@@ -224,7 +224,7 @@ function Features() {
         <h2 style={{ ...text("h2"), color: v("color-foreground") }}>Everything a launch needs, nothing it doesn’t</h2>
       </div>
       <div style={{ display: "flex", gap: v("spacing-xl") }}>
-        <Feature icon={<Layers style={W(16)} />} title="Plans that stay current" body="Roadmaps update themselves as work moves, so nobody chases status.">
+        <Feature icon={<SysIcon name="layers" style={W(16)} />} title="Plans that stay current" body="Roadmaps update themselves as work moves, so nobody chases status.">
           {(
             [
               ["success", "Shipped"],
@@ -238,14 +238,14 @@ function Features() {
             </span>
           ))}
         </Feature>
-        <Feature icon={<Zap style={W(16)} />} title="Launch in a click" body="Turn a checklist into a launch with owners, dates and reminders.">
+        <Feature icon={<SysIcon name="zap" style={W(16)} />} title="Launch in a click" body="Turn a checklist into a launch with owners, dates and reminders.">
           <span style={{ ...text("body-xs"), ...muted }}>Launch name</span>
           <span style={{ ...text("body-sm"), color: v("color-foreground"), padding: `${v("input-padding-y")} ${v("input-padding-x")}`, border: `1px solid ${v("color-ring")}`, boxShadow: `0 0 0 3px ${v("color-accent-subtle")}`, borderRadius: v("input-radius"), background: v("color-background") }}>
             Spring launch
           </span>
           <Button style={{ alignSelf: "flex-start" }}>Create launch</Button>
         </Feature>
-        <Feature icon={<BarChart3 style={W(16)} />} title="Results you can read" body="See what each launch moved, from signups to revenue, in one view.">
+        <Feature icon={<SysIcon name="chart" style={W(16)} />} title="Results you can read" body="See what each launch moved, from signups to revenue, in one view.">
           <span style={{ display: "flex", alignItems: "flex-end", gap: v("spacing-sm"), height: 120 }}>
             {[40, 56, 48, 72, 64, 88, 100].map((h, i) => (
               <span key={i} style={{ flex: 1, height: `${h}%`, borderRadius: `${v("radius-sm")} ${v("radius-sm")} 0 0`, background: i === 6 ? v("color-accent") : v(`color-accent-${[100, 200, 100, 200, 300, 200, 500][i]}`) }} />
@@ -285,7 +285,7 @@ function Cta() {
         <span style={{ display: "flex", gap: v("spacing-md"), flexShrink: 0 }}>
           <Button style={{ background: v("color-accent-foreground"), color: v("color-accent") }}>
             Start free
-            <ArrowRight style={W(14)} />
+            <SysIcon name="arrow-right" style={W(14)} />
           </Button>
         </span>
       </div>

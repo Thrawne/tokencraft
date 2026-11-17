@@ -1,5 +1,6 @@
 import { formatHex, clampChroma } from "culori";
 import {
+  ICON_LIBRARIES,
   RADIUS_PRESETS,
   SCALE_RATIOS,
   SPACING_PRESETS,
@@ -8,7 +9,7 @@ import {
 import { pickPairing } from "./pairings";
 
 /** Parts of a system the user can lock before hitting Randomize. */
-export const LOCK_KEYS = ["accent", "states", "neutral", "spacing", "radius", "headingFont", "bodyFont", "typeScale"] as const;
+export const LOCK_KEYS = ["accent", "states", "neutral", "spacing", "radius", "headingFont", "bodyFont", "typeScale", "icons"] as const;
 export type LockKey = (typeof LOCK_KEYS)[number];
 
 /** Deterministic PRNG so a seed reproduces the same system. */
@@ -74,5 +75,10 @@ export function randomizeConfig(
     next.typography.scaleRatio = pick(rand, Object.values(SCALE_RATIOS).slice(1, 6));
     next.typography.overrides = {};
   }
+  // Randomize only reaches into vetted Google pairings, so local fonts no longer apply.
+  next.typography.localFonts = (next.typography.localFonts ?? []).filter(
+    (f) => f === next.typography.headingFamily || f === next.typography.bodyFamily,
+  );
+  if (!locked.has("icons")) next.icons = { library: pick(rand, ICON_LIBRARIES).id };
   return next;
 }

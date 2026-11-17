@@ -2,13 +2,18 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { restoreFolder } from "@/lib/claude-folder";
+import { restoreLocalFonts } from "@/lib/local-fonts";
 import { getSystem } from "@/lib/db";
 import { useBuilder } from "@/lib/store";
 import { Builder } from "./Builder";
 import { Library } from "./Library";
+import { Onboarding } from "./Onboarding";
+import { startSystem } from "@/lib/new-system";
 
-/** Routes by hash: "" → library, "#/s/<id>" → that system in the builder. */
+/** Routes by hash: "" → library, "#/new" → guided setup, "#/s/<id>" → that system in the builder. */
+const NEW = "new";
 function idFromHash(): string | null {
+  if (window.location.hash === "#/new") return NEW;
   const m = /^#\/s\/([\w-]+)$/.exec(window.location.hash);
   return m ? m[1]! : null;
 }
@@ -18,7 +23,10 @@ export function App() {
   const [route, setRoute] = useState<string | null | undefined>(undefined);
   const [missing, setMissing] = useState(false);
 
-  useEffect(() => void restoreFolder(), []);
+  useEffect(() => {
+    void restoreFolder();
+    void restoreLocalFonts();
+  }, []);
 
   useEffect(() => {
     const sync = () => setRoute(idFromHash());
@@ -29,7 +37,7 @@ export function App() {
 
   useEffect(() => {
     if (route === undefined) return;
-    if (route === null) {
+    if (route === null || route === NEW) {
       useBuilder.getState().close();
       return;
     }
@@ -54,6 +62,7 @@ export function App() {
   }, []);
 
   if (route === undefined) return null;
+  if (route === NEW) return <Onboarding onSkip={() => void startSystem("My first system")} />;
   if (route && missing) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-3">
@@ -66,5 +75,5 @@ export function App() {
   }
   if (route && system?.id === route) return <Builder />;
   if (route) return null; // loading the system
-  return <Library onOpen={openId} />;
+  return <Library onOpen={openId} onGuided={() => (window.location.hash = "#/new")} />;
 }

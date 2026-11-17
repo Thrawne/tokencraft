@@ -10,6 +10,7 @@ import {
   usedFontFamilies,
   type ContrastCheck,
   type ResolvedToken,
+  type SystemConfig,
 } from "@tokencraft/core";
 import { useEffect, useMemo, useRef } from "react";
 import { useBuilder } from "./store";
@@ -39,6 +40,11 @@ function withRemovedStepsFilled(vars: Record<string, string>): Record<string, st
   return out;
 }
 
+/** CSS variables for any config (used by previews outside the builder, e.g. onboarding). */
+export function systemVars(config: SystemConfig): Record<string, string> {
+  return withRemovedStepsFilled(toCssVariables(resolveTree(buildTokens(config))));
+}
+
 /** Build + resolve the current config. Keeps the last good result if an edit is mid-way invalid. */
 export function useSystem(): SystemView {
   const config = useBuilder((s) => s.config);
@@ -59,11 +65,12 @@ export function useSystem(): SystemView {
   }, [config]);
 }
 
-/** Inject Google Fonts stylesheets for the families in use (all weights via the wght axis). */
-export function useGoogleFonts(families: string[]) {
-  const key = families.join("|");
+/** Inject Google Fonts stylesheets for the families in use (all weights via the wght axis). Local fonts are skipped. */
+export function useGoogleFonts(families: string[], local: string[] = []) {
+  const key = `${families.join("|")}/${local.join("|")}`;
   useEffect(() => {
     for (const family of families) {
+      if (local.includes(family)) continue;
       const id = `gf-${family.replace(/\s+/g, "-")}`;
       if (document.getElementById(id)) continue;
       const link = document.createElement("link");

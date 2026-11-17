@@ -1,7 +1,7 @@
 "use client";
 
 import { LOCK_KEYS } from "@tokencraft/core";
-import { Undo2 } from "lucide-react";
+import { Redo2, Undo2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useBuilder, type Section } from "@/lib/store";
 import { useAutosave } from "@/lib/use-autosave";
@@ -12,6 +12,7 @@ import { ChevronsUpDown, CloudCheck, Dices, Download2, Lock2, LogoMark, SidebarL
 import { ColorPanel } from "./panels/ColorPanel";
 import { RadiusPanel } from "./panels/RadiusPanel";
 import { SpacingPanel } from "./panels/SpacingPanel";
+import { IconsPanel } from "./panels/IconsPanel";
 import { TypePanel } from "./panels/TypePanel";
 
 /* Layout and chrome follow the TokenCraft Figma design (file 92PtXj…, node 1027:26645). */
@@ -21,6 +22,7 @@ const SECTIONS: Array<{ id: Section; label: string }> = [
   { id: "spacing", label: "Spacing" },
   { id: "radius", label: "Radius" },
   { id: "type", label: "Typography" },
+  { id: "icons", label: "Icons" },
 ];
 
 function SystemName() {
@@ -55,17 +57,52 @@ function SaveStatus() {
   );
 }
 
+const IS_MAC = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
+const MOD = IS_MAC ? "⌘" : "Ctrl+";
+
+/** Undo / redo every config change (edits, randomize). ⌘Z, ⇧⌘Z / Ctrl+Z, Ctrl+Y. */
+function History() {
+  const canUndo = useBuilder((s) => s.past.length > 0);
+  const canRedo = useBuilder((s) => s.future.length > 0);
+  const undo = useBuilder((s) => s.undo);
+  const redo = useBuilder((s) => s.redo);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
+      const key = e.key.toLowerCase();
+      const isRedo = (key === "z" && e.shiftKey) || (key === "y" && !IS_MAC);
+      if (key !== "z" && !isRedo) return;
+      // Leave text fields their own undo while typing.
+      const t = e.target as HTMLElement;
+      if (t.isContentEditable || t.tagName === "TEXTAREA" || (t.tagName === "INPUT" && !["range", "color", "checkbox", "radio", "button"].includes((t as HTMLInputElement).type))) return;
+      e.preventDefault();
+      if (isRedo) redo();
+      else undo();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [undo, redo]);
+
+  const btn = "tc-press flex size-8 items-center justify-center rounded-[10px] text-g-600 hover:bg-g-50 hover:text-g-900 disabled:pointer-events-none disabled:opacity-35";
+  return (
+    <div className="flex items-center">
+      <button onClick={undo} disabled={!canUndo} aria-label="Undo" title={`Undo (${MOD}Z)`} className={btn}>
+        <Undo2 size={16} />
+      </button>
+      <button onClick={redo} disabled={!canRedo} aria-label="Redo" title={IS_MAC ? "Redo (⇧⌘Z)" : "Redo (Ctrl+Y)"} className={btn}>
+        <Redo2 size={16} />
+      </button>
+    </div>
+  );
+}
+
 /** Randomize: reshuffles everything not locked. Locks live beside each section title. */
 function Randomize() {
-  const { locks, randomize, beforeRandomize, undoRandomize } = useBuilder();
+  const { locks, randomize } = useBuilder();
   const allLocked = locks.length === LOCK_KEYS.length;
   return (
     <div className="flex items-center gap-2">
-      {beforeRandomize && (
-        <button onClick={undoRandomize} className="tc-press flex h-8 items-center gap-1.5 rounded-[10px] px-2 text-[14px] tracking-[-0.01em] text-g-600 hover:bg-g-50 hover:text-g-900">
-          <Undo2 size={14} /> Undo
-        </button>
-      )}
       {locks.length > 0 && (
         <span className="flex items-center gap-1 text-[12px] text-g-400" title="Locked parts stay when you randomize">
           <Lock2 size={14} /> {locks.length} locked
@@ -139,7 +176,8 @@ function SectionSwitcher() {
 export function Builder() {
   const { section, panelOpen, togglePanel } = useBuilder();
   const { fonts } = useSystem();
-  useGoogleFonts(fonts);
+  const localFonts = useBuilder((s) => s.config.typography.localFonts);
+  useGoogleFonts(fonts, localFonts);
   useAutosave();
   const [exporting, setExporting] = useState(false);
   // Stable, so the dialog doesn't refocus its close button on every re-render.
@@ -166,6 +204,7 @@ export function Builder() {
           </div>
         </div>
         <span className="flex items-center gap-2">
+          <History />
           <Randomize />
           <button onClick={() => setExporting(true)} className="tc-press flex h-8 items-center gap-2 whitespace-nowrap rounded-[12px] bg-[#171717] px-3 text-[14px] tracking-[-0.008em] text-[#fdfdfd]">
             <Download2 size={16} /> Export
@@ -184,6 +223,7 @@ export function Builder() {
               {section === "spacing" && <SpacingPanel />}
               {section === "radius" && <RadiusPanel />}
               {section === "type" && <TypePanel />}
+              {section === "icons" && <IconsPanel />}
             </div>
           </aside>
         )}

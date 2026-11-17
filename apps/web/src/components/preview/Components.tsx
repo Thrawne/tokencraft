@@ -1,19 +1,6 @@
 "use client";
 
-import {
-  Calendar as CalendarIcon,
-  Check,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  Copy,
-  Minus,
-  Plus,
-  Send,
-  Star,
-  Circle,
-  CircleSlash,
-} from "lucide-react";
+import { SysIcon } from "./SysIcon";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { PersonaCell, StatusBadge } from "./Dashboard";
 import { muted, text, v } from "./kit";
@@ -162,7 +149,7 @@ function Checkbox({ checked, onChange, label }: { checked: boolean; onChange: (v
           cursor: "pointer",
         }}
       >
-        {checked && <Check style={ico(12)} strokeWidth={3} />}
+        {checked && <SysIcon name="check" style={ico(12)} strokeWidth={3} />}
       </button>
       {label}
     </label>
@@ -202,7 +189,7 @@ function SelectBtn({ children }: { children: ReactNode }) {
   return (
     <Btn style={{ gap: v("spacing-xs") }}>
       {children}
-      <ChevronDown style={ico(14, v("color-muted-foreground"))} />
+      <SysIcon name="chevron-down" style={ico(14, v("color-muted-foreground"))} />
     </Btn>
   );
 }
@@ -372,10 +359,10 @@ function CreateAccount() {
     <Card title="Create an account" desc="Enter your email below to create your account">
       <div style={{ display: "flex", gap: v("spacing-md") }}>
         <Btn style={{ flex: 1 }}>
-          <Circle style={ico(14)} /> Github
+          <SysIcon name="circle" style={ico(14)} /> Github
         </Btn>
         <Btn style={{ flex: 1 }}>
-          <Circle style={ico(14)} /> Google
+          <SysIcon name="circle" style={ico(14)} /> Google
         </Btn>
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: v("spacing-md") }}>
@@ -412,7 +399,7 @@ function Chat() {
           <span style={{ ...text("body-xs"), ...oneLine, ...muted }}>e@example.com</span>
         </span>
         <Btn style={{ width: 32, padding: 0, borderRadius: v("radius-full") }}>
-          <Plus style={ico(16)} />
+          <SysIcon name="plus" style={ico(16)} />
         </Btn>
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: v("spacing-md") }}>
@@ -437,7 +424,7 @@ function Chat() {
       <div style={{ display: "flex", gap: v("spacing-sm") }}>
         <Input placeholder="Type your message..." style={{ flex: 1 }} />
         <Btn kind="primary" style={{ width: 38, height: 38, padding: 0 }}>
-          <Send style={ico(16)} />
+          <SysIcon name="send" style={ico(16)} />
         </Btn>
       </div>
     </Card>
@@ -453,7 +440,7 @@ function RepoCard() {
           <span style={{ ...text("body-sm"), ...muted }}>A visual editor for shadcn/ui components with beautiful, connected design tokens.</span>
         </span>
         <Btn>
-          <Star style={ico(14)} /> Star
+          <SysIcon name="star" style={ico(14)} /> Star
         </Btn>
       </div>
       <div style={{ display: "flex", gap: v("spacing-xl"), whiteSpace: "nowrap", ...text("body-xs"), ...muted }}>
@@ -461,7 +448,7 @@ function RepoCard() {
           <span style={{ width: 10, height: 10, borderRadius: v("radius-full"), background: v("color-accent") }} /> TypeScript
         </span>
         <span style={{ display: "inline-flex", alignItems: "center", gap: v("spacing-xs") }}>
-          <Star style={ico(12)} /> 20k
+          <SysIcon name="star" style={ico(12)} /> 20k
         </span>
         <span>Updated November 2026</span>
       </div>
@@ -472,7 +459,7 @@ function RepoCard() {
 function DateRange() {
   return (
     <Card title="Date picker with range" desc="Select a date range.">
-      <Input value="Jan 20, 2022 - Feb 09, 2022" icon={<CalendarIcon style={ico(16, v("color-muted-foreground"))} />} />
+      <Input value="Jan 20, 2022 - Feb 09, 2022" icon={<SysIcon name="calendar" style={ico(16, v("color-muted-foreground"))} />} />
     </Card>
   );
 }
@@ -489,9 +476,9 @@ function MiniCalendar() {
   return (
     <section style={{ width: 250, flexShrink: 0, background: v("color-background"), border: `1px solid ${v("card-border")}`, borderRadius: v("radius-lg"), padding: v("spacing-lg"), display: "flex", flexDirection: "column", gap: v("spacing-md") }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-        <ChevronLeft style={ico(16, v("color-foreground"))} />
+        <SysIcon name="chevron-left" style={ico(16, v("color-foreground"))} />
         <span style={{ ...text("body-sm"), whiteSpace: "nowrap", fontWeight: medium, color: v("color-foreground") }}>June 2025</span>
-        <ChevronRight style={ico(16, v("color-foreground"))} />
+        <SysIcon name="chevron-right" style={ico(16, v("color-foreground"))} />
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", rowGap: v("spacing-sm"), textAlign: "center" }}>
         {["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].map((d) => (
@@ -541,14 +528,14 @@ function MoveGoal() {
       </div>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: v("spacing-xl") }}>
         <Btn style={round} onClick={() => setGoal((g) => Math.max(0, g - 10))}>
-          <Minus style={ico(14)} />
+          <SysIcon name="minus" style={ico(14)} />
         </Btn>
         <span style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
           <span style={{ ...text("h1"), fontWeight: semibold, color: v("color-foreground"), fontVariantNumeric: "tabular-nums" }}>{goal}</span>
           <span style={{ ...text("body-xs"), ...muted }}>Calories/day</span>
         </span>
         <Btn style={round} onClick={() => setGoal((g) => g + 10)}>
-          <Plus style={ico(14)} />
+          <SysIcon name="plus" style={ico(14)} />
         </Btn>
       </div>
       <div style={{ display: "flex", alignItems: "flex-end", gap: v("spacing-sm"), height: 72 }}>
@@ -615,7 +602,7 @@ function Payments() {
                 <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{q}</span>
               </span>
               <span style={{ ...col(184), ...text("body-sm"), fontWeight: medium, color: v("color-foreground"), gap: 6 }}>
-                <CircleSlash style={ico(12, v("color-muted-foreground"))} /> Non-branded
+                <SysIcon name="slash" style={ico(12, v("color-muted-foreground"))} /> Non-branded
               </span>
               <span style={col(152)}>
                 <StatusBadge status={s} />
@@ -645,7 +632,7 @@ function ShareDocument() {
       <div style={{ display: "flex", gap: v("spacing-sm") }}>
         <Input value="http://example.com/link/to/document" style={{ flex: 1 }} />
         <Btn>
-          <Copy style={ico(14)} /> Copy link
+          <SysIcon name="copy" style={ico(14)} /> Copy link
         </Btn>
       </div>
       <span style={{ height: 1, background: v("color-border") }} />

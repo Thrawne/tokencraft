@@ -1,11 +1,28 @@
 "use client";
 
-import { createSystem, duplicateSystem, slugify, generateNeutralRamp, generateRamp, type DesignSystem } from "@tokencraft/core";
-import { Copy, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
+import { duplicateSystem, slugify, generateNeutralRamp, generateRamp, STARTER_PRESETS, type DesignSystem, type SystemConfig } from "@tokencraft/core";
+import { Copy, FilePlus2, ListChecks, MoreHorizontal, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { mirrorSystem, unmirrorSystem } from "@/lib/claude-folder";
 import { deleteSystem, listSystems, putSystem } from "@/lib/db";
+import { startSystem } from "@/lib/new-system";
+import { useGoogleFonts } from "@/lib/use-system";
 import { Logo } from "./Logo";
+
+function sessionStorageGet(key: string): string | null {
+  try {
+    return sessionStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+function sessionStorageSet(key: string, value: string) {
+  try {
+    sessionStorage.setItem(key, value);
+  } catch {
+    /* private mode: the redirect may repeat, which is harmless */
+  }
+}
 
 function ago(iso: string): string {
   const s = (Date.now() - new Date(iso).getTime()) / 1000;
@@ -16,26 +33,27 @@ function ago(iso: string): string {
 }
 
 /** Thumbnail drawn from the system itself: its accent, neutrals and heading font. */
-function Thumb({ system }: { system: DesignSystem }) {
-  const { color, typography, radius } = system.config;
+function Thumb({ config, compact = false }: { config: SystemConfig; compact?: boolean }) {
+  const { color, typography, radius } = config;
   const accent = generateRamp(color.accent).ramp;
   const neutral = generateNeutralRamp(color.accent, color.neutralTint);
   return (
-    <div className="relative grid h-36 grid-cols-[1fr_auto] gap-3 overflow-hidden rounded-[8px] p-4" style={{ background: neutral[50] }}>
+    <div className={`relative grid grid-cols-[1fr_auto] gap-3 overflow-hidden rounded-[8px] ${compact ? "h-24 p-3" : "h-36 p-4"}`} style={{ background: neutral[50] }}>
       <div className="flex flex-col justify-between">
-        <span style={{ fontFamily: `"${typography.headingFamily}", var(--font-sans)`, color: neutral[900], fontSize: 40, lineHeight: 1, letterSpacing: "-0.02em", fontWeight: 600 }}>Aa</span>
+        <span style={{ fontFamily: `"${typography.headingFamily}", var(--font-sans)`, color: neutral[900], fontSize: compact ? 30 : 40, lineHeight: 1, letterSpacing: "-0.02em", fontWeight: 600 }}>Aa</span>
         <span className="flex gap-1.5">
-          <span className="h-6 w-14" style={{ background: color.accent, borderRadius: radius.md }} />
-          <span className="h-6 w-10" style={{ background: "#fff", border: `1px solid ${neutral[200]}`, borderRadius: radius.md }} />
+          <span className={compact ? "h-5 w-10" : "h-6 w-14"} style={{ background: color.accent, borderRadius: radius.md }} />
+          <span className={compact ? "h-5 w-7" : "h-6 w-10"} style={{ background: "#fff", border: `1px solid ${neutral[200]}`, borderRadius: radius.md }} />
         </span>
       </div>
       <div className="grid grid-cols-2 gap-1 self-start">
         {[200, 400, 600, 800].map((s) => (
-          <span key={s} className="size-6 rounded-[4px]" style={{ background: accent[s as 200] }} />
+          <span key={s} className={`${compact ? "size-4" : "size-6"} rounded-[4px]`} style={{ background: accent[s as 200] }} />
         ))}
-        {(["destructive", "warning", "info", "success"] as const).map((s) => (
-          <span key={s} className="size-6 rounded-[4px]" style={{ background: color.states[s] }} />
-        ))}
+        {!compact &&
+          (["destructive", "warning", "info", "success"] as const).map((s) => (
+            <span key={s} className="size-6 rounded-[4px]" style={{ background: color.states[s] }} />
+          ))}
       </div>
     </div>
   );
@@ -113,11 +131,87 @@ function ConfirmDelete({ system, onCancel, onConfirm }: { system: DesignSystem; 
   );
 }
 
-export function Library({ onOpen }: { onOpen: (id: string) => void }) {
+/** "New system": guided setup, a blank system, or a starter preset. */
+function NewSystemDialog({ count, onGuided, onClose }: { count: number; onGuided: () => void; onClose: () => void }) {
+  const [busy, setBusy] = useState(false);
+  useGoogleFonts(STARTER_PRESETS.map((p) => p.config.typography.headingFamily));
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  const start = (name: string, config?: SystemConfig) => {
+    if (busy) return;
+    setBusy(true);
+    void startSystem(name, config);
+  };
+  const untitled = count === 0 ? "My first system" : `Untitled system ${count + 1}`;
+  const big = "tc-press flex items-center gap-3 rounded-control bg-paper p-3 text-left shadow-ring hover:bg-ink/[0.02]";
+  return (
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-ink/20 p-6" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="new-title"
+        onClick={(e) => e.stopPropagation()}
+        className="tc-dialog flex max-h-full w-[760px] flex-col gap-5 overflow-y-auto rounded-dialog bg-paper p-6 shadow-dialog"
+      >
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex flex-col gap-1">
+            <h2 id="new-title" className="text-label">Start a new system</h2>
+            <p className="text-help text-ink/64">Answer a few questions, start blank, or begin from a mood.</p>
+          </div>
+          <button aria-label="Close" onClick={onClose} className="tc-press -mr-1 -mt-1 flex size-8 items-center justify-center rounded-chip text-ink/50 hover:bg-ink/[0.05] hover:text-ink">
+            <X size={16} />
+          </button>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <button className={big} onClick={onGuided}>
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-[8px] bg-ink text-paper"><ListChecks size={18} /></span>
+            <span className="flex min-w-0 flex-col">
+              <span className="text-ui">Guided setup</span>
+              <span className="truncate text-help text-ink/50">Six quick questions, live preview</span>
+            </span>
+          </button>
+          <button className={big} onClick={() => start(untitled)}>
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-[8px] bg-ink/[0.05]"><FilePlus2 size={18} /></span>
+            <span className="flex min-w-0 flex-col">
+              <span className="text-ui">Blank system</span>
+              <span className="truncate text-help text-ink/50">Sensible defaults, tweak everything</span>
+            </span>
+          </button>
+        </div>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-help text-ink/50">Start from a mood</h3>
+          <ul className="grid grid-cols-4 gap-3">
+            {STARTER_PRESETS.map((p) => (
+              <li key={p.id}>
+                {/* Card 12 radius, 4 padding → thumbnail 8 (concentric). */}
+                <button onClick={() => start(p.name, p.config)} className="tc-press flex w-full flex-col gap-1 rounded-control bg-paper p-1 text-left shadow-ring transition-shadow hover:shadow-dialog">
+                  <Thumb config={p.config} compact />
+                  <span className="flex min-w-0 flex-col px-2 pb-1.5 pt-1">
+                    <span className="truncate text-ui">{p.name}</span>
+                    <span className="truncate text-help text-ink/50">{p.blurb}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function Library({ onOpen, onGuided }: { onOpen: (id: string) => void; onGuided: () => void }) {
   const [systems, setSystems] = useState<DesignSystem[] | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<DesignSystem | null>(null);
   const [error, setError] = useState(false);
+  const [creating, setCreating] = useState(false);
+  useGoogleFonts([...new Set((systems ?? []).map((s) => s.config.typography.headingFamily))], [
+    ...new Set((systems ?? []).flatMap((s) => s.config.typography.localFonts ?? [])),
+  ]);
 
   const refresh = () =>
     listSystems()
@@ -125,13 +219,16 @@ export function Library({ onOpen }: { onOpen: (id: string) => void }) {
       .catch(() => (setError(true), setSystems([])));
   useEffect(() => void refresh(), []);
 
-  const create = async () => {
-    const n = (systems?.length ?? 0) + 1;
-    const sys = createSystem(n === 1 ? "My first system" : `Untitled system ${n}`);
-    await putSystem(sys);
-    void mirrorSystem(sys);
-    onOpen(sys.id);
-  };
+  // First visit: nothing saved yet, so go straight to the guided setup.
+  const firstRun = systems !== null && systems.length === 0 && !error;
+  useEffect(() => {
+    if (firstRun && !sessionStorageGet("tc-onboarded")) {
+      sessionStorageSet("tc-onboarded", "1");
+      onGuided();
+    }
+  }, [firstRun, onGuided]);
+
+  const create = () => setCreating(true);
 
   return (
     <div className="flex h-full flex-col">
@@ -161,7 +258,7 @@ export function Library({ onOpen }: { onOpen: (id: string) => void }) {
             <div className="flex flex-col items-center gap-3 rounded-dialog bg-ink/[0.03] px-6 py-20 text-center">
               <h2 className="text-label">No design systems yet</h2>
               <p className="max-w-sm text-help text-ink/64">Pick an accent, a font and a spacing sequence. Everything else is built from them as you go.</p>
-              <button onClick={create} className="tc-press mt-2 flex h-9 items-center gap-1.5 rounded-control bg-ink px-3 text-ui text-paper shadow-primary">
+              <button onClick={onGuided} className="tc-press mt-2 flex h-9 items-center gap-1.5 rounded-control bg-ink px-3 text-ui text-paper shadow-primary">
                 <Plus size={16} /> Create your first system
               </button>
             </div>
@@ -179,7 +276,7 @@ export function Library({ onOpen }: { onOpen: (id: string) => void }) {
                     onKeyDown={(e) => e.key === "Enter" && renaming !== s.id && onOpen(s.id)}
                     className="tc-press flex cursor-pointer flex-col gap-1 rounded-control bg-paper p-1 shadow-ring transition-shadow hover:shadow-dialog"
                   >
-                    <Thumb system={s} />
+                    <Thumb config={s.config} />
                     <div className="flex items-center justify-between gap-2 px-2 pb-1.5 pt-1">
                       <div className="flex min-w-0 flex-col">
                         {renaming === s.id ? (
@@ -227,6 +324,8 @@ export function Library({ onOpen }: { onOpen: (id: string) => void }) {
           )}
         </div>
       </main>
+
+      {creating && <NewSystemDialog count={systems?.length ?? 0} onGuided={onGuided} onClose={() => setCreating(false)} />}
 
       {deleting && (
         <ConfirmDelete

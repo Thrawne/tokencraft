@@ -5,7 +5,7 @@
  */
 
 import { buildTokens } from "./build";
-import { STATE_NAMES } from "./config";
+import { STATE_NAMES, iconLibrary } from "./config";
 import { cssVarName } from "./css";
 import { toCSS, toDTCG, toTailwind } from "./export";
 import { resolveTree, type ResolvedToken } from "./resolve";
@@ -52,6 +52,12 @@ const hex = (t?: ResolvedToken) => ((t?.value as ColorValue | undefined)?.hex ??
 const px = (t?: ResolvedToken) => (t?.value as DimensionValue | undefined)?.value;
 
 /** A concise guide Claude can follow when building UI with this system. */
+function fontSource(heading: string, body: string, local: string[]): string {
+  const self = [...new Set([heading, body])].filter((f) => local.includes(f));
+  if (!self.length) return "Both load from Google Fonts.";
+  return `${self.join(" and ")} ${self.length > 1 ? "are" : "is"} not on Google Fonts: self-host ${self.length > 1 ? "them" : "it"} with @font-face.${self.length < new Set([heading, body]).size ? " The other loads from Google Fonts." : ""}`;
+}
+
 export function toUsageGuide(system: DesignSystem): string {
   const { config } = system;
   const r = resolveTree(buildTokens(config));
@@ -83,7 +89,7 @@ export function toUsageGuide(system: DesignSystem): string {
     lines.push(`| ${role} | \`${v(tok.path)}\` | ${hex(tok)} | ${ROLE_USAGE[role] ?? ""} |`);
   }
 
-  lines.push("", "## Typography", "", `Headings: **${t.headingFamily}**. Body: **${t.bodyFamily}** (Google Fonts). Base size ${t.baseSize}px, scale ratio ${t.scaleRatio}.`, "");
+  lines.push("", "## Typography", "", `Headings: **${t.headingFamily}**. Body: **${t.bodyFamily}**. ${fontSource(t.headingFamily, t.bodyFamily, t.localFonts ?? [])} Base size ${t.baseSize}px, scale ratio ${t.scaleRatio}.`, "");
   lines.push("| Style | Size / line-height | Weight | Tracking | CSS class |", "|---|---|---|---|---|");
   for (const tok of r.values()) {
     if (tok.type !== "typography") continue;
@@ -103,6 +109,14 @@ export function toUsageGuide(system: DesignSystem): string {
   lines.push("", "## Radius", "", "| Token | Value | Use for |", "|---|---|---|");
   const radiusUse: Record<string, string> = { sm: "chips, tooltips, checkboxes", md: "fields, buttons, cards", lg: "modals, large surfaces", full: "pills, badges, avatars" };
   for (const k of ["sm", "md", "lg", "full"]) lines.push(`| radius-${k} | ${px(r.get(`primitive.radius.${k}`))}px | ${radiusUse[k]} |`);
+
+  const icons = iconLibrary(config);
+  lines.push(
+    "",
+    "## Icons",
+    "",
+    `Use **${icons.name}** (${icons.license}, ${icons.url}) for every icon; don't mix libraries. With Iconify the set id is \`${icons.prefix}\`, e.g. \`${icons.prefix}:arrow-right\`. Icons take \`currentColor\`.`,
+  );
 
   lines.push(
     "",

@@ -1,6 +1,6 @@
 "use client";
 
-import { Briefcase, CircleUserRound, MessageSquare, PanelLeft, Plus, Rocket, Handshake, ScanSearch, ChevronDown } from "lucide-react";
+import { SysIcon } from "./SysIcon";
 import type { CSSProperties, ReactNode } from "react";
 import { Mark, Skel, muted, text, v, type State } from "./kit";
 
@@ -39,7 +39,7 @@ function NavGroup({ head, items, active }: { head: number | string; items: numbe
               className="tc-press"
               style={{ ...text("body-sm"), fontWeight: medium, display: "flex", alignItems: "center", gap: 6, height: 32, padding: `0 ${v("spacing-sm")}`, borderRadius: v("radius-field"), background: v("color-neutral-200"), color: v("color-foreground") }}
             >
-              <ScanSearch style={icon(14)} />
+              <SysIcon name="scan" style={icon(14)} />
               {active.label}
             </div>
           </div>
@@ -58,7 +58,7 @@ function Sidebar() {
         <span style={{ ...text("body-sm"), fontWeight: 600, display: "flex", alignItems: "center", gap: 6, height: 32, padding: `0 ${v("spacing-sm")}`, color: v("color-foreground") }}>
           <Mark size={16} />
           TokenCraft
-          <ChevronDown style={icon(12, v("color-muted-foreground"))} />
+          <SysIcon name="chevron-down" style={icon(12, v("color-muted-foreground"))} />
         </span>
       </div>
       <div style={{ flex: 1, minHeight: 0, overflow: "hidden", display: "flex", flexDirection: "column", gap: v("spacing-sm"), padding: `${v("spacing-sm")} 0` }}>
@@ -84,18 +84,18 @@ function TopBar() {
   return (
     <div style={{ height: 48, flexShrink: 0, display: "flex", alignItems: "center", gap: 4, padding: "0 10px", background: v("color-background"), borderBottom: `1px solid ${v("color-neutral-100")}` }}>
       <span style={{ width: 28, height: 28, display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
-        <PanelLeft style={icon(16)} />
+        <SysIcon name="sidebar" style={icon(16)} />
       </span>
       <Skel w={96} h={12} />
       <span style={{ flex: 1 }} />
       <span className="tc-press" style={{ height: 28, padding: "0 10px", display: "inline-flex", alignItems: "center", borderRadius: v("button-radius"), background: v("color-neutral-100") }}>
-        <MessageSquare style={icon(16)} />
+        <SysIcon name="message" style={icon(16)} />
       </span>
       <span
         className="tc-press"
         style={{ ...text("body-sm"), fontWeight: medium, display: "inline-flex", alignItems: "center", gap: 6, padding: `${v("spacing-xs")} ${v("spacing-md")}`, borderRadius: v("button-radius"), background: v("color-accent"), color: v("color-accent-foreground") }}
       >
-        <Plus style={icon(16, "currentColor")} />
+        <SysIcon name="plus" style={icon(16, "currentColor")} />
         New Discovery
       </span>
     </div>
@@ -181,10 +181,10 @@ function IncidentsChart() {
 const PEOPLE: Record<string, State | "accent"> = { "Robert Pattinson": "accent", "Tom Holland": "success", Zendaya: "destructive", "Jenifer Lawrence": "warning" };
 const STATUS: Record<string, State | "neutral"> = { Approved: "success", Rejected: "destructive", "Needs attention": "warning", Open: "info", Unassigned: "neutral" };
 const PERSONA_ICON: Record<string, ReactNode> = {
-  "domain investor": <CircleUserRound style={icon(14)} />,
-  "startup founder": <Rocket style={icon(14)} />,
-  "domain broker": <Handshake style={icon(14)} />,
-  entrepreneur: <Briefcase style={icon(14)} />,
+  "domain investor": <SysIcon name="user" style={icon(14)} />,
+  "startup founder": <SysIcon name="rocket" style={icon(14)} />,
+  "domain broker": <SysIcon name="handshake" style={icon(14)} />,
+  entrepreneur: <SysIcon name="briefcase" style={icon(14)} />,
 };
 
 const Q1 = "List the main security features to look for in a domain escrow platform.";

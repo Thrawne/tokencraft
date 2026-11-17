@@ -1,5 +1,6 @@
 "use client";
 
+import type { SystemConfig } from "@tokencraft/core";
 import {
   FONT_PAIRINGS,
   bodiesFor,
@@ -18,6 +19,16 @@ import { useState } from "react";
 import { useBuilder } from "@/lib/store";
 import { Field, GhostButton, LockToggle, MetricField, NumberInput, Segmented, ToggleRow } from "../ui";
 import { FontPicker } from "./FontPicker";
+
+/** Set a font role and keep `localFonts` listing exactly the non-Google families in use. */
+function setFamily(d: SystemConfig, role: "headingFamily" | "bodyFamily", family: string, local: boolean) {
+  const t = d.typography;
+  const list = new Set(t.localFonts ?? []);
+  if (local) list.add(family);
+  else list.delete(family);
+  t[role] = family;
+  t.localFonts = [...list].filter((f) => f === t.headingFamily || f === t.bodyFamily);
+}
 
 const MOOD_LABEL: Record<FontPairing["mood"], string> = {
   neutral: "Neutral",
@@ -80,8 +91,8 @@ function PairingSuggestions() {
               key={`${p.heading}|${p.body}`}
               onClick={() =>
                 update((d) => {
-                  d.typography.headingFamily = p.heading;
-                  d.typography.bodyFamily = p.body;
+                  setFamily(d, "headingFamily", p.heading, false);
+                  setFamily(d, "bodyFamily", p.body, false);
                 })
               }
               title={p.note}
@@ -256,14 +267,14 @@ export function TypePanel() {
             <span className="text-[14px] leading-5 text-g-900">Headings</span>
             <LockToggle lockKey="headingFont" />
           </span>
-          <FontPicker label="Heading font" value={type.headingFamily} onChange={(f) => update((d) => void (d.typography.headingFamily = f))} />
+          <FontPicker label="Heading font" value={type.headingFamily} onChange={(f, local) => update((d) => setFamily(d, "headingFamily", f, local))} />
         </div>
         <div className="flex flex-col gap-2">
           <span className="flex items-center justify-between">
             <span className="text-[14px] leading-5 text-g-900">Body</span>
             <LockToggle lockKey="bodyFont" />
           </span>
-          <FontPicker label="Body font" value={type.bodyFamily} onChange={(f) => update((d) => void (d.typography.bodyFamily = f))} />
+          <FontPicker label="Body font" value={type.bodyFamily} onChange={(f, local) => update((d) => setFamily(d, "bodyFamily", f, local))} />
         </div>
         <PairingSuggestions />
       </Field>

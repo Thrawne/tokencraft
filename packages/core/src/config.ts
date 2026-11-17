@@ -74,6 +74,32 @@ export interface TypographyConfig {
   emphasis: boolean;
   link: { enabled: boolean; underline: "solid" | "dotted" };
   overrides: Partial<Record<TextStyleName, TextStyleOverride>>;
+  /**
+   * Families that don't come from Google Fonts: uploaded files or fonts installed on the
+   * user's computer. They aren't fetched from Google, and the exports say to self-host them.
+   */
+  localFonts?: string[];
+}
+
+/** Free, open-source icon libraries (served by Iconify). `prefix` is the Iconify set id. */
+export const ICON_LIBRARIES = [
+  { id: "lucide", name: "Lucide", prefix: "lucide", license: "ISC", url: "https://lucide.dev" },
+  { id: "phosphor", name: "Phosphor", prefix: "ph", license: "MIT", url: "https://phosphoricons.com" },
+  { id: "tabler", name: "Tabler", prefix: "tabler", license: "MIT", url: "https://tabler.io/icons" },
+  { id: "heroicons", name: "Heroicons", prefix: "heroicons", license: "MIT", url: "https://heroicons.com" },
+  { id: "mingcute", name: "MingCute", prefix: "mingcute", license: "Apache 2.0", url: "https://www.mingcute.com" },
+  { id: "material", name: "Material Symbols", prefix: "material-symbols", license: "Apache 2.0", url: "https://fonts.google.com/icons" },
+  { id: "solar", name: "Solar", prefix: "solar", license: "CC BY 4.0", url: "https://www.figma.com/community/file/1166831539721848736" },
+] as const;
+export type IconLibraryId = (typeof ICON_LIBRARIES)[number]["id"];
+
+export interface IconConfig {
+  library: IconLibraryId;
+}
+
+export function iconLibrary(config: SystemConfig) {
+  const id = config.icons?.library ?? "lucide";
+  return ICON_LIBRARIES.find((l) => l.id === id) ?? ICON_LIBRARIES[0];
 }
 
 export interface SystemConfig {
@@ -81,6 +107,8 @@ export interface SystemConfig {
   radius: RadiusConfig;
   color: ColorConfig;
   typography: TypographyConfig;
+  /** Optional so systems saved before icons existed still load (they get Lucide). */
+  icons?: IconConfig;
 }
 
 export const SPACING_PRESETS = {
@@ -133,6 +161,8 @@ export function defaultConfig(): SystemConfig {
       emphasis: true,
       link: { enabled: true, underline: "solid" },
       overrides: {},
+      localFonts: [],
     },
+    icons: { library: "lucide" },
   };
 }

@@ -11,6 +11,8 @@ import { BookOpen } from "lucide-react";
 import type { ReactNode } from "react";
 import { Components as ComponentsIcon, Layout2, Web } from "./icons";
 import { Components } from "./preview/Components";
+import { IconLibraryProvider } from "./preview/SysIcon";
+import { iconLibrary } from "@tokencraft/core";
 
 /* Tabs from the design. Mail and Blog Post (and Dark Mode / Inspector) arrive in P1. */
 const TABS: Array<{ id: CanvasView; label: string; icon: ReactNode }> = [
@@ -64,6 +66,7 @@ export function Canvas() {
   const view = useBuilder((s) => s.view);
   const setView = useBuilder((s) => s.setView);
   const { vars } = useSystem();
+  const library = useBuilder((s) => iconLibrary(s.config).id);
   const [scale, setScale] = useState<{ width: number; scale: number } | null>(null);
   const onMeasure = useCallback((m: { width: number; scale: number }) => {
     setScale((prev) => (prev && prev.width === m.width && prev.scale === m.scale ? prev : m));
@@ -86,6 +89,7 @@ export function Canvas() {
         className="tc-view-in min-h-0 flex-1 rounded-[12px] border border-g-100"
         style={{ ...(vars as CSSProperties), background: "var(--color-background)", overflow: view === "dashboard" ? "hidden" : "auto" }}
       >
+        <IconLibraryProvider value={library}>
         {view === "marketing" && (
           <ScaledFrame onMeasure={onMeasure}>
             <Marketing />
@@ -102,6 +106,7 @@ export function Canvas() {
           </ScaledFrame>
         )}
         {view === "details" && <DesignDetails />}
+        </IconLibraryProvider>
       </div>
     </div>
   );

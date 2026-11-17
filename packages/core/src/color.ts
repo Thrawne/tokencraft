@@ -119,3 +119,18 @@ export function toColorValue(input: string): ColorValue {
     hex: formatHex(c),
   };
 }
+
+/** Hue bands (OKLCH degrees) → everyday colour names, for labelling scales like "blue-500". */
+const FAMILIES: Array<[max: number, name: string]> = [
+  [18, "rose"], [42, "red"], [65, "orange"], [85, "amber"], [110, "yellow"], [135, "lime"],
+  [155, "green"], [170, "emerald"], [190, "teal"], [220, "cyan"], [245, "sky"], [268, "blue"],
+  [283, "indigo"], [298, "violet"], [315, "purple"], [335, "fuchsia"], [355, "pink"], [360, "rose"],
+];
+
+/** A friendly family name for a colour: "blue", "red", "grey"… */
+export function colorFamilyName(input: string): string {
+  const { c, h } = toOklch(input);
+  if (c < 0.03) return "grey";
+  const hue = ((h % 360) + 360) % 360;
+  return FAMILIES.find(([max]) => hue < max)![1];
+}

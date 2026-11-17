@@ -109,3 +109,15 @@ describe("type metric units", () => {
     expect(st).toMatchObject({ lineHeight: 26, letterSpacing: 0.2 });
   });
 });
+
+describe("colour family names", () => {
+  it("names common colours", async () => {
+    const { colorFamilyName } = await import("../src");
+    expect(colorFamilyName("#008bfe")).toBe("blue");
+    expect(colorFamilyName("#dc2626")).toBe("red");
+    expect(colorFamilyName("#16a34a")).toBe("green");
+    expect(colorFamilyName("#f59e0b")).toBe("amber");
+    expect(colorFamilyName("#7c3aed")).toBe("violet");
+    expect(colorFamilyName("#71717a")).toBe("grey");
+  });
+});

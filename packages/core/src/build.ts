@@ -42,9 +42,10 @@ export const SPACING_ROLES = {
 const P = "primitive";
 const S = "semantic";
 
-function rampGroup(ramp: Ramp, overrides: Record<string, string>, name: string): TokenGroup {
+function rampGroup(ramp: Ramp, overrides: Record<string, string>, name: string, keep: (step: RampStep) => boolean): TokenGroup {
   const group: TokenGroup = { $type: "color" };
   for (const step of RAMP_STEPS) {
+    if (!keep(step)) continue;
     group[String(step)] = { $value: toColorValue(overrides[`${name}.${step}`] ?? ramp[step]) };
   }
   return group;
@@ -68,14 +69,39 @@ export function buildTokens(config: SystemConfig): TokenGroup {
   const effective = (name: string, ramp: Ramp, step: RampStep) =>
     color.overrides[`${name}.${step}`] ?? ramp[step];
 
+  // Removed steps (never a scale's anchor — that step IS the user's colour).
+  const anchors: Record<string, RampStep | undefined> = { accent: accent.anchor };
+  for (const s of STATE_NAMES) anchors[s] = states[s].anchor;
+  const removed = new Set((color.removed ?? []).filter((k) => {
+    const [name, step] = k.split(".");
+    return anchors[name!] !== Number(step);
+  }));
+  const keep = (name: string) => (step: RampStep) => !removed.has(`${name}.${step}`);
+  /**
+   * The step to use for a role: the preferred one, or the nearest that wasn't removed.
+   * Light roles (< 500) look lighter first so tints stay tints; dark roles look darker
+   * first so text keeps its contrast.
+   */
+  const stepFor = (name: string, preferred: RampStep): RampStep => {
+    if (!removed.has(`${name}.${preferred}`)) return preferred;
+    const i = RAMP_STEPS.indexOf(preferred);
+    for (let d = 1; d < RAMP_STEPS.length; d++) {
+      for (const j of preferred < 500 ? [i - d, i + d] : [i + d, i - d]) {
+        const step = RAMP_STEPS[j];
+        if (step !== undefined && !removed.has(`${name}.${step}`)) return step;
+      }
+    }
+    return preferred;
+  };
+
   const primitiveColor: TokenGroup = {
     $type: "color",
     white: { $value: toColorValue("#ffffff") },
     black: { $value: toColorValue("#000000") },
-    accent: rampGroup(accent.ramp, color.overrides, "accent"),
-    neutral: rampGroup(neutral, color.overrides, "neutral"),
+    accent: rampGroup(accent.ramp, color.overrides, "accent", keep("accent")),
+    neutral: rampGroup(neutral, color.overrides, "neutral", keep("neutral")),
   };
-  for (const s of STATE_NAMES) primitiveColor[s] = rampGroup(states[s].ramp, color.overrides, s);
+  for (const s of STATE_NAMES) primitiveColor[s] = rampGroup(states[s].ramp, color.overrides, s, keep(s));
 
   // ── Primitive: spacing / radius ────────────────────────────────────
   const scale = generateSpacing(spacing);
@@ -117,7 +143,10 @@ export function buildTokens(config: SystemConfig): TokenGroup {
   };
 
   // ── Semantic: colour roles ─────────────────────────────────────────
-  const c = (path: string) => alias(`${P}.color.${path}`);
+  const c = (path: string) => {
+    const [name, step] = path.split(".");
+    return alias(`${P}.color.${step && /^\d+$/.test(step) ? `${name}.${stepFor(name!, Number(step) as RampStep)}` : path}`);
+  };
   const accentHex = effective("accent", accent.ramp, accent.anchor);
   const onColor = (bg: string) =>
     bestForeground(bg, ["#ffffff", neutral[900]]) === "#ffffff" ? c("white") : c("neutral.900");

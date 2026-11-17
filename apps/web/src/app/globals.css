@@ -12,6 +12,21 @@
   --color-pass: #15803d;
   --color-fail: #b91c1c;
 
+  /* Greys from the TokenCraft Figma design */
+  --color-g-25: #fafafa;
+  --color-g-50: #f2f2f2;
+  --color-g-100: #e4e4e4;
+  --color-g-150: #ececec;
+  --color-g-400: #919191;
+  --color-g-500: #767676;
+  --color-g-600: #5e5e5e;
+  --color-g-800: #2f2f2f;
+  --color-g-900: #181818;
+  --color-warn: #f59e0b;
+  --color-field: #fdfdfd;
+
+  --shadow-btn: 0 0 0 1px rgb(23 23 23 / 0.05), 0 1px 3px rgb(23 23 23 / 0.08);
+
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 
@@ -54,7 +69,7 @@ html {
 }
 
 body {
-  background: var(--color-paper);
+  background: #ffffff;
   color: var(--color-ink);
   font-family: var(--font-sans);
   font-weight: 500;

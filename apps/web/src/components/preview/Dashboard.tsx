@@ -1,250 +1,312 @@
 "use client";
 
-import {
-  CircleHelp,
-  Folder,
-  LayoutGrid,
-  MessageSquare,
-  PanelLeft,
-  Plus,
-  Search,
-  ChevronDown,
-} from "lucide-react";
+import { Briefcase, CircleUserRound, MessageSquare, PanelLeft, Plus, Rocket, Handshake, ScanSearch, ChevronDown } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
-import { AreaChart, Avatar, Badge, Button, Card, Mark, Skel, fadeFoot, muted, text, v, type State } from "./kit";
+import { Mark, Skel, muted, text, v, type State } from "./kit";
 
 /*
- * Dashboard template — after the reference: a skeleton sidebar with one real active
- * item, a list column, and a table. Real words only where the eye lands.
+ * Dashboard template — rebuilt from the TokenCraft Figma design (file 92PtXj…, node 1020:21234):
+ * a grey skeleton sidebar with one real "Discovery" item, a top bar with an accent action,
+ * five headline figures, an incidents chart, and a prompts table. Every value is a token.
  */
 
-const icon = (size = 16): CSSProperties => ({ width: size, height: size, flexShrink: 0, color: v("color-muted-foreground") });
+const medium = v("font-weight-medium") as CSSProperties["fontWeight"];
+const icon = (size = 16, color = v("color-foreground")): CSSProperties => ({ width: size, height: size, flexShrink: 0, color });
 
-const PROJECTS = [
-  { name: "Spring launch", count: 24, active: true },
-  { name: "Website refresh", count: 18 },
-  { name: "Onboarding flow", count: 9 },
-];
+/* ── Sidebar ─────────────────────────────────────────────────────── */
 
-const ROWS: Array<{ task: string; status: [State, string]; owner: string; step: number; due: string }> = [
-  { task: "Finalise pricing page copy", status: ["success", "Done"], owner: "Ada", step: 200, due: "Mar 4" },
-  { task: "Hero illustration, round two", status: ["info", "In review"], owner: "Kofi", step: 300, due: "Mar 6" },
-  { task: "Email sequence for waitlist", status: ["warning", "At risk"], owner: "Mei", step: 100, due: "Mar 7" },
-  { task: "Checkout error states", status: ["destructive", "Blocked"], owner: "Tunde", step: 200, due: "Mar 8" },
-  { task: "Launch-day social kit", status: ["info", "In review"], owner: "Lena", step: 300, due: "Mar 10" },
-  { task: "Press one-pager", status: ["success", "Done"], owner: "Ada", step: 200, due: "Mar 11" },
-  { task: "Customer story: Northfield", status: ["warning", "At risk"], owner: "Kofi", step: 300, due: "Mar 12" },
-  { task: "Changelog post", status: ["success", "Done"], owner: "Mei", step: 100, due: "Mar 14" },
-  { task: "In-app announcement", status: ["info", "In review"], owner: "Lena", step: 300, due: "Mar 15" },
-];
-
-function NavGroup({ label, items, active }: { label?: string; items: number[]; active?: { at: number; text: string } }) {
+function SkelItem({ w }: { w: number }) {
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-      {label ? (
-        <span style={{ ...text("body-xs"), ...muted, padding: `${v("spacing-xs")} ${v("spacing-sm")}` }}>{label}</span>
-      ) : (
-        <span style={{ padding: `${v("spacing-sm")} ${v("spacing-sm")}` }}>
-          <Skel w={44} h={6} />
-        </span>
-      )}
+    <div style={{ padding: `0 ${v("spacing-sm")}` }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 6, height: 32, padding: `0 ${v("spacing-sm")}` }}>
+        <Skel w={16} h={16} tone="mid" style={{ borderRadius: v("radius-sm") }} />
+        <Skel w={w} h={12} tone="mid" />
+      </div>
+    </div>
+  );
+}
+
+function NavGroup({ head, items, active }: { head: number | string; items: number[]; active?: { at: number; label: string } }) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 1 }}>
+      <div style={{ display: "flex", alignItems: "center", height: 28, padding: `0 ${v("spacing-lg")}` }}>
+        {typeof head === "string" ? <span style={{ ...text("body-xs"), ...muted }}>{head}</span> : <Skel w={head} h={12} tone="mid" />}
+      </div>
       {items.map((w, i) =>
         active && active.at === i ? (
-          <span
-            key={i}
-            className="tc-press"
-            style={{
-              ...text("body-sm"),
-              display: "flex",
-              alignItems: "center",
-              gap: v("spacing-sm"),
-              padding: `${v("spacing-xs")} ${v("spacing-sm")}`,
-              borderRadius: v("radius-field"),
-              background: v("color-neutral-100"),
-              color: v("color-foreground"),
-            }}
-          >
-            <LayoutGrid style={{ ...icon(16), color: v("color-foreground") }} />
-            {active.text}
-          </span>
+          <div key={i} style={{ padding: `0 ${v("spacing-sm")}` }}>
+            <div
+              className="tc-press"
+              style={{ ...text("body-sm"), fontWeight: medium, display: "flex", alignItems: "center", gap: 6, height: 32, padding: `0 ${v("spacing-sm")}`, borderRadius: v("radius-field"), background: v("color-neutral-200"), color: v("color-foreground") }}
+            >
+              <ScanSearch style={icon(14)} />
+              {active.label}
+            </div>
+          </div>
         ) : (
-          <span key={i} style={{ display: "flex", alignItems: "center", gap: v("spacing-sm"), padding: `${v("spacing-xs")} ${v("spacing-sm")}`, height: 32 }}>
-            <Skel w={16} h={16} style={{ borderRadius: v("radius-sm") }} />
-            <Skel w={w} />
-          </span>
+          <SkelItem key={i} w={w} />
         ),
       )}
     </div>
   );
 }
 
-function IconButton({ children }: { children: ReactNode }) {
+function Sidebar() {
+  return (
+    <aside style={{ width: 244, flexShrink: 0, display: "flex", flexDirection: "column", background: v("color-neutral-100"), borderRight: `1px solid ${v("color-neutral-200")}` }}>
+      <div style={{ padding: `${v("spacing-sm")} ${v("spacing-md")}`, borderBottom: `1px solid ${v("color-neutral-100")}` }}>
+        <span style={{ ...text("body-sm"), fontWeight: 600, display: "flex", alignItems: "center", gap: 6, height: 32, padding: `0 ${v("spacing-sm")}`, color: v("color-foreground") }}>
+          <Mark size={16} />
+          TokenCraft
+          <ChevronDown style={icon(12, v("color-muted-foreground"))} />
+        </span>
+      </div>
+      <div style={{ flex: 1, minHeight: 0, overflow: "hidden", display: "flex", flexDirection: "column", gap: v("spacing-sm"), padding: `${v("spacing-sm")} 0` }}>
+        <NavGroup head={36} items={[74, 66]} />
+        <NavGroup head={36} items={[48, 70]} />
+        <NavGroup head="Prompts" items={[70, 0]} active={{ at: 1, label: "Discovery" }} />
+        <NavGroup head={44} items={[46, 42]} />
+        <NavGroup head={44} items={[78, 56, 36]} />
+        <NavGroup head={84} items={[80, 68, 70]} />
+        <NavGroup head={40} items={[38, 50, 28]} />
+      </div>
+      <div style={{ height: 48, flexShrink: 0, display: "flex", alignItems: "center", gap: v("spacing-sm"), padding: `0 ${v("spacing-lg")}`, borderTop: `1px solid ${v("color-neutral-100")}` }}>
+        <Skel w={20} h={20} tone="mid" />
+        <Skel w={64} h={12} tone="mid" />
+      </div>
+    </aside>
+  );
+}
+
+/* ── Top bar, figures, chart ─────────────────────────────────────── */
+
+function TopBar() {
+  return (
+    <div style={{ height: 48, flexShrink: 0, display: "flex", alignItems: "center", gap: 4, padding: "0 10px", background: v("color-background"), borderBottom: `1px solid ${v("color-neutral-100")}` }}>
+      <span style={{ width: 28, height: 28, display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+        <PanelLeft style={icon(16)} />
+      </span>
+      <Skel w={96} h={12} />
+      <span style={{ flex: 1 }} />
+      <span className="tc-press" style={{ height: 28, padding: "0 10px", display: "inline-flex", alignItems: "center", borderRadius: v("button-radius"), background: v("color-neutral-100") }}>
+        <MessageSquare style={icon(16)} />
+      </span>
+      <span
+        className="tc-press"
+        style={{ ...text("body-sm"), fontWeight: medium, display: "inline-flex", alignItems: "center", gap: 6, padding: `${v("spacing-xs")} ${v("spacing-md")}`, borderRadius: v("button-radius"), background: v("color-accent"), color: v("color-accent-foreground") }}
+      >
+        <Plus style={icon(16, "currentColor")} />
+        New Discovery
+      </span>
+    </div>
+  );
+}
+
+function Change({ state, children }: { state: State; children: ReactNode }) {
+  return (
+    <span style={{ ...text("body-xs"), fontWeight: medium, padding: 2, borderRadius: v("radius-sm"), background: v(`color-${state}-subtle`), color: v(`color-${state}-text`) }}>{children}</span>
+  );
+}
+
+const FIGURES: Array<[string, string, string, State]> = [
+  ["Open incidents", "04", "-12%", "destructive"],
+  ["Awaiting your review", "03", "+0%", "warning"],
+  ["Resolved", "12", "+25%", "success"],
+  ["Resolved", "12", "+25%", "success"],
+  ["Mean time to resolve", "42 min", "+42%", "success"],
+];
+
+function Figures() {
+  return (
+    <div style={{ display: "flex", gap: v("spacing-xl"), padding: `40px 20px`, borderBottom: `1px solid ${v("color-neutral-100")}` }}>
+      {FIGURES.map(([label, value, change, state], i) => (
+        <div key={i} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: v("spacing-xs") }}>
+          <span style={{ ...text("body-sm"), fontWeight: 400, ...muted }}>{label}</span>
+          <span style={{ ...text("h4"), fontWeight: medium, color: v("color-foreground"), fontVariantNumeric: "tabular-nums" }}>{value}</span>
+          <Change state={state}>{change}</Change>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Incidents line: quiet until a spike, with one highlighted column. */
+const SERIES = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 26, 12, 46, 18, 30, 16, 52, 20, 20, 104, 50, 38, 18, 30, 34, 2, 46, 40, 12, 14, 18, 44, 32, 40, 18];
+
+function IncidentsChart() {
+  const W = 1365;
+  const H = 250;
+  const max = 120;
+  const startAt = 12; // the line starts partway, as in the design
+  const step = W / (SERIES.length - 1);
+  const pts = SERIES.map((y, i) => [i * step, H - (y / max) * H] as const).slice(startAt);
+  const d = pts.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+  const peak = pts.reduce((a, b) => (b[1] < a[1] ? b : a));
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: v("spacing-lg"), paddingBottom: v("spacing-xl"), borderBottom: `1px solid ${v("color-neutral-100")}` }}>
+      <div style={{ position: "relative", height: 258 }}>
+        {/* Dashed horizontal grid */}
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} style={{ position: "absolute", left: 0, right: 0, top: 4 + i * 80, borderTop: `1px dashed ${v("color-neutral-200")}` }} />
+        ))}
+        {/* Vertical grid */}
+        <div style={{ position: "absolute", inset: "0 0 8px 0", display: "flex", justifyContent: "space-between", padding: "0 36px" }}>
+          {Array.from({ length: 9 }, (_, i) => (
+            <span key={i} style={{ width: 1, background: v("color-neutral-100") }} />
+          ))}
+        </div>
+        {/* Highlighted column at the peak */}
+        <div style={{ position: "absolute", top: 0, bottom: 8, left: `${(peak[0] / W) * 100}%`, display: "flex" }}>
+          <span style={{ width: 1, background: v("color-accent-200") }} />
+          <span style={{ width: 15, background: v("color-accent-50") }} />
+        </div>
+        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" style={{ position: "absolute", left: 0, top: 0, width: "100%", height: H }} aria-hidden>
+          <path d={d} fill="none" stroke="var(--color-accent)" strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+        </svg>
+        <span style={{ position: "absolute", left: `calc(${(peak[0] / W) * 100}% - 3px)`, top: peak[1] - 3, width: 6, height: 6, borderRadius: v("radius-full"), background: v("color-warning") }} />
+      </div>
+      <div style={{ display: "flex", padding: "0 36px" }}>
+        {Array.from({ length: 8 }, (_, i) => (
+          <span key={i} style={{ ...text("body-xs"), flex: 1, textAlign: i === 0 ? "left" : i === 7 ? "right" : "center", color: v("color-neutral-400") }}>
+            1pm
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ── Table ───────────────────────────────────────────────────────── */
+
+const PEOPLE: Record<string, State | "accent"> = { "Robert Pattinson": "accent", "Tom Holland": "success", Zendaya: "destructive", "Jenifer Lawrence": "warning" };
+const STATUS: Record<string, State | "neutral"> = { Approved: "success", Rejected: "destructive", "Needs attention": "warning", Open: "info", Unassigned: "neutral" };
+const PERSONA_ICON: Record<string, ReactNode> = {
+  "domain investor": <CircleUserRound style={icon(14)} />,
+  "startup founder": <Rocket style={icon(14)} />,
+  "domain broker": <Handshake style={icon(14)} />,
+  entrepreneur: <Briefcase style={icon(14)} />,
+};
+
+const Q1 = "List the main security features to look for in a domain escrow platform.";
+const Q2 = "Why is it important to use a trusted third party for domain ownership transfers?";
+const Q3 = "What documentation is usually required to initiate a domain escrow transaction?";
+const ROWS: Array<[string, string, string, string]> = [
+  [Q1, "Robert Pattinson", "Approved", "domain investor"],
+  [Q2, "Tom Holland", "Rejected", "startup founder"],
+  [Q3, "Zendaya", "Needs attention", "domain broker"],
+  [Q2, "Jenifer Lawrence", "Open", "startup founder"],
+  [Q2, "Zendaya", "Unassigned", "startup founder"],
+  [Q2, "Tom Holland", "Rejected", "startup founder"],
+  [Q2, "Robert Pattinson", "Open", "startup founder"],
+  [Q2, "Jenifer Lawrence", "Approved", "startup founder"],
+  [Q2, "Tom Holland", "Open", "startup founder"],
+];
+
+export function StatusBadge({ status }: { status: string }) {
+  const s = STATUS[status] ?? "neutral";
+  const neutral = s === "neutral";
   return (
     <span
-      className="tc-press"
       style={{
-        width: 32,
-        height: 32,
-        display: "inline-flex",
-        alignItems: "center",
-        justifyContent: "center",
-        borderRadius: v("button-radius"),
-        border: `1px solid ${v("color-border")}`,
-        background: v("color-background"),
+        ...text("body-xs"),
+        fontWeight: medium,
+        padding: "2px 4px",
+        borderRadius: v("radius-sm"),
+        whiteSpace: "nowrap",
+        background: neutral ? v("color-neutral-100") : v(`color-${s}-subtle`),
+        color: neutral ? v("color-muted-foreground") : v(`color-${s}-text`),
       }}
     >
-      {children}
+      {status}
     </span>
   );
 }
 
-function Stat({ label, value, delta, state, points, id }: { label: string; value: string; delta: string; state: State; points?: number[]; id: string }) {
+export function PersonaCell({ persona }: { persona: string }) {
   return (
-    <Card style={{ flex: 1 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <span style={{ ...text("body-sm"), ...muted }}>{label}</span>
-        <Badge state={state}>{delta}</Badge>
-      </div>
-      <span style={{ ...text("h3"), color: v("color-foreground"), fontVariantNumeric: "tabular-nums" }}>{value}</span>
-      {points ? <AreaChart id={id} points={points} height={48} /> : <Skel w="60%" />}
-    </Card>
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 6, ...text("body-xs"), fontWeight: medium, color: v("color-foreground") }}>
+      {PERSONA_ICON[persona]}
+      {persona}
+    </span>
   );
 }
 
-const cell: CSSProperties = { padding: `${v("spacing-md")} ${v("spacing-lg")}`, borderBottom: `1px solid ${v("color-border")}`, textAlign: "left", whiteSpace: "nowrap" };
+function Person({ name }: { name: string }) {
+  const tone = PEOPLE[name] ?? "accent";
+  return (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: v("spacing-sm"), ...text("body-sm"), fontWeight: medium, color: v("color-foreground"), whiteSpace: "nowrap" }}>
+      <span
+        style={{
+          width: 16,
+          height: 16,
+          borderRadius: v("radius-full"),
+          background: tone === "accent" ? v("color-accent") : v(`color-${tone}`),
+          color: tone === "accent" ? v("color-accent-foreground") : v(`color-${tone}-foreground`),
+          fontSize: 9,
+          fontWeight: 600,
+          display: "inline-flex",
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        {name[0]}
+      </span>
+      {name}
+    </span>
+  );
+}
+
+const COLS: Array<[string, CSSProperties]> = [
+  ["Prompt", { flex: 1, minWidth: 0 }],
+  ["Branding", { width: 176 }],
+  ["Status", { width: 144 }],
+  ["Personas", { width: 176 }],
+];
+
+function PromptsTable() {
+  const cell = (i: number): CSSProperties => ({ ...COLS[i]![1], padding: `0 ${v("spacing-lg")}`, display: "flex", alignItems: "center" });
+  return (
+    <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", overflow: "hidden" }}>
+      <div style={{ height: 48, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "space-between", padding: `0 ${v("spacing-lg")}`, borderBottom: `1px solid ${v("color-neutral-100")}` }}>
+        <span style={{ ...text("body-sm"), fontWeight: 600, color: v("color-foreground") }}>Domain escrow services</span>
+        <Skel w={112} h={28} style={{ borderRadius: v("button-radius") }} />
+      </div>
+      <div style={{ height: 40, flexShrink: 0, display: "flex", alignItems: "center", gap: v("spacing-sm"), background: v("color-neutral-100") }}>
+        {COLS.map(([label], i) => (
+          <span key={label} style={{ ...cell(i), ...text("body-xs"), fontWeight: medium, color: v("color-neutral-500") }}>
+            {label}
+          </span>
+        ))}
+      </div>
+      {ROWS.map(([q, who, status, persona], r) => (
+        <div key={r} style={{ height: 44, flexShrink: 0, display: "flex", alignItems: "center", gap: v("spacing-sm"), borderBottom: `1px solid ${v("color-neutral-100")}` }}>
+          <span style={{ ...cell(0), ...text("body-sm"), fontWeight: medium, color: v("color-foreground") }}>
+            <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{q}</span>
+          </span>
+          <span style={cell(1)}>
+            <Person name={who} />
+          </span>
+          <span style={cell(2)}>
+            <StatusBadge status={status} />
+          </span>
+          <span style={cell(3)}>
+            <PersonaCell persona={persona} />
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export function Dashboard() {
   return (
-    <div style={{ display: "flex", height: "100%", background: v("color-background"), color: v("color-foreground") }}>
-      {/* Sidebar */}
-      <aside style={{ width: 248, flexShrink: 0, display: "flex", flexDirection: "column", gap: v("spacing-lg"), padding: v("spacing-md"), background: v("color-surface"), borderRight: `1px solid ${v("color-border")}` }}>
-        <span style={{ ...text("body-sm"), display: "flex", alignItems: "center", gap: v("spacing-sm"), padding: `${v("spacing-xs")} ${v("spacing-sm")}`, fontWeight: v("font-weight-medium") as CSSProperties["fontWeight"] }}>
-          <Mark size={18} />
-          Orbit Studio
-          <ChevronDown style={{ ...icon(14), marginLeft: "auto" }} />
-        </span>
-        <NavGroup items={[64, 52]} />
-        <NavGroup label="Workspace" items={[56, 80, 48]} active={{ at: 1, text: "Projects" }} />
-        <NavGroup items={[72, 44, 60]} />
-        <NavGroup items={[52, 68]} />
-        <div style={{ marginTop: "auto", display: "flex", alignItems: "center", gap: v("spacing-sm"), padding: v("spacing-sm") }}>
-          <Avatar name="Ada" size={24} step={300} />
-          <Skel w={72} />
-        </div>
-      </aside>
-
-      {/* Main */}
+    <div style={{ height: "100%", display: "flex", overflow: "hidden", background: v("color-background"), color: v("color-foreground") }}>
+      <Sidebar />
       <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
-        <header style={{ height: 56, flexShrink: 0, display: "flex", alignItems: "center", gap: v("spacing-md"), padding: `0 ${v("spacing-lg")}`, borderBottom: `1px solid ${v("color-border")}` }}>
-          <PanelLeft style={icon(16)} />
-          <Skel w={96} />
-          <span style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: v("spacing-sm") }}>
-            <span style={{ display: "flex", alignItems: "center", gap: v("spacing-sm"), width: 220, padding: `${v("input-padding-y")} ${v("input-padding-x")}`, border: `1px solid ${v("input-border")}`, borderRadius: v("input-radius"), ...text("body-sm"), ...muted }}>
-              <Search style={icon(14)} />
-              Search
-            </span>
-            <IconButton>
-              <MessageSquare style={icon(16)} />
-            </IconButton>
-            <IconButton>
-              <CircleHelp style={icon(16)} />
-            </IconButton>
-          </span>
-        </header>
-
-        <div style={{ flex: 1, minHeight: 0, display: "flex" }}>
-          {/* List column */}
-          <section style={{ width: 280, flexShrink: 0, borderRight: `1px solid ${v("color-border")}`, display: "flex", flexDirection: "column" }}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: `${v("spacing-lg")} ${v("spacing-lg")} ${v("spacing-md")}` }}>
-              <h3 style={{ ...text("h5") }}>Projects</h3>
-              <IconButton>
-                <Plus style={icon(14)} />
-              </IconButton>
-            </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 2, padding: `0 ${v("spacing-sm")}` }}>
-              {PROJECTS.map((p) => (
-                <span
-                  key={p.name}
-                  className="tc-press"
-                  style={{
-                    ...text("body-sm"),
-                    display: "flex",
-                    alignItems: "center",
-                    gap: v("spacing-sm"),
-                    padding: `${v("spacing-sm")} ${v("spacing-sm")}`,
-                    borderRadius: v("radius-field"),
-                    background: p.active ? v("color-neutral-100") : "transparent",
-                    color: p.active ? v("color-foreground") : v("color-muted-foreground"),
-                  }}
-                >
-                  <Folder style={{ ...icon(16), color: p.active ? v("color-accent") : v("color-muted-foreground") }} />
-                  {p.name}
-                  <span style={{ ...text("body-xs"), ...muted, marginLeft: "auto", fontVariantNumeric: "tabular-nums" }}>{p.count}</span>
-                </span>
-              ))}
-              {[120, 96, 132].map((w, i) => (
-                <span key={i} style={{ display: "flex", alignItems: "center", gap: v("spacing-sm"), padding: v("spacing-sm"), height: 36 }}>
-                  <Skel w={16} h={16} style={{ borderRadius: v("radius-sm") }} />
-                  <Skel w={w} />
-                </span>
-              ))}
-            </div>
-          </section>
-
-          {/* Content */}
-          <section style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: v("spacing-lg"), padding: v("spacing-xl"), overflow: "hidden" }}>
-            <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: v("spacing-lg") }}>
-              <div style={{ display: "flex", flexDirection: "column", gap: v("spacing-xs") }}>
-                <span style={{ ...text("body-sm"), color: v("color-accent-text") }}>Spring launch</span>
-                <h2 style={text("h3")}>Launch tracker</h2>
-              </div>
-              <span style={{ display: "flex", gap: v("spacing-sm") }}>
-                <Button variant="secondary">Share</Button>
-                <Button>
-                  <Plus style={{ width: 14, height: 14 }} />
-                  New task
-                </Button>
-              </span>
-            </div>
-
-            <div style={{ display: "flex", gap: v("spacing-lg") }}>
-              <Stat id="d1" label="Tasks done" value="128" delta="+12%" state="success" points={[4, 6, 5, 8, 7, 10, 9, 13, 12, 15]} />
-              <Stat id="d2" label="In review" value="23" delta="+4" state="info" points={[6, 5, 7, 6, 8, 7, 7, 9, 8, 9]} />
-              <Stat id="d3" label="At risk" value="5" delta="−2" state="warning" points={[9, 8, 9, 7, 8, 6, 7, 5, 6, 5]} />
-            </div>
-
-            <Card inset={false} style={{ gap: 0, overflow: "hidden", flex: 1, minHeight: 0, ...fadeFoot(78) }}>
-              <table style={{ width: "100%", borderCollapse: "collapse" }}>
-                <thead>
-                  <tr style={{ background: v("color-surface") }}>
-                    {["Task", "Status", "Owner", "Due"].map((h) => (
-                      <th key={h} style={{ ...cell, ...text("body-xs"), ...muted, fontWeight: v("font-weight-medium") as CSSProperties["fontWeight"] }}>
-                        {h}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {ROWS.map((r) => (
-                    <tr key={r.task}>
-                      <td style={{ ...cell, ...text("body-sm"), color: v("color-foreground") }}>{r.task}</td>
-                      <td style={cell}>
-                        <Badge state={r.status[0]}>{r.status[1]}</Badge>
-                      </td>
-                      <td style={{ ...cell, ...text("body-sm") }}>
-                        <span style={{ display: "inline-flex", alignItems: "center", gap: v("spacing-sm") }}>
-                          <Avatar name={r.owner} size={22} step={r.step} />
-                          {r.owner}
-                        </span>
-                      </td>
-                      <td style={{ ...cell, ...text("body-sm"), ...muted, fontVariantNumeric: "tabular-nums" }}>{r.due}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </Card>
-          </section>
-        </div>
+        <TopBar />
+        <Figures />
+        <IncidentsChart />
+        <PromptsTable />
       </div>
     </div>
   );

@@ -11,7 +11,7 @@ import {
 import { create } from "zustand";
 
 export type Section = "color" | "spacing" | "radius" | "type";
-export type CanvasView = "marketing" | "dashboard" | "details";
+export type CanvasView = "marketing" | "dashboard" | "components" | "details";
 export type SaveState = "saved" | "saving" | "error";
 
 interface BuilderState {

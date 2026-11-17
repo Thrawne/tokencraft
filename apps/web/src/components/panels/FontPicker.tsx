@@ -78,19 +78,19 @@ export function FontPicker({ value, onChange, label }: { value: string; onChange
           if (e.key === "Enter" && matches[active]) choose(matches[active].family);
           if (e.key === "Escape") (setOpen(false), (e.target as HTMLInputElement).blur());
         }}
-        className="h-9 w-full rounded-input border border-ink/12 bg-paper px-3 text-ui outline-none focus:border-ink/40"
+        className="h-[38px] w-full rounded-[8px] border border-g-100 bg-field px-3 text-[14px] text-g-900 outline-none focus:border-g-400"
         style={{ fontFamily: open ? undefined : `"${value}", var(--font-sans)` }}
       />
       {open && (
         <ul
           id={listId}
           role="listbox"
-          className="absolute inset-x-0 top-10 z-20 max-h-72 overflow-auto rounded-control bg-paper p-1 shadow-dialog"
+          className="absolute inset-x-0 top-11 z-20 max-h-72 overflow-auto rounded-[12px] bg-white p-1 shadow-dialog"
         >
-          {fonts === null && <li className="px-2 py-1.5 text-help text-ink/50">Loading fonts…</li>}
-          {fonts?.length === 0 && <li className="px-2 py-1.5 text-help text-ink/50">Couldn’t load Google Fonts.</li>}
+          {fonts === null && <li className="px-2 py-1.5 text-[13px] text-g-400">Loading fonts…</li>}
+          {fonts?.length === 0 && <li className="px-2 py-1.5 text-[13px] text-g-400">Couldn’t load Google Fonts.</li>}
           {fonts && fonts.length > 0 && matches.length === 0 && (
-            <li className="px-2 py-1.5 text-help text-ink/50">No font named “{query}”.</li>
+            <li className="px-2 py-1.5 text-[13px] text-g-400">No font named “{query}”.</li>
           )}
           {matches.map((f, i) => (
             <li
@@ -100,12 +100,12 @@ export function FontPicker({ value, onChange, label }: { value: string; onChange
               aria-selected={f.family === value}
               onMouseDown={(e) => (e.preventDefault(), choose(f.family))}
               onMouseEnter={() => setActive(i)}
-              className={`flex cursor-pointer items-center justify-between rounded-chip px-2 py-1.5 text-ui ${
-                i === active ? "bg-ink/[0.05]" : ""
+              className={`flex cursor-pointer items-center justify-between rounded-[8px] px-2 py-1.5 text-[14px] text-g-900 ${
+                i === active ? "bg-g-50" : ""
               }`}
             >
               <span>{f.family}</span>
-              <span className="text-help text-ink/40">{f.category}</span>
+              <span className="text-[12px] text-g-400">{f.category}</span>
             </li>
           ))}
         </ul>

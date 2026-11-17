@@ -162,3 +162,29 @@ describe("spacing full step", () => {
     expect(toCssVariables(resolved())["--spacing-full"]).toBe("999px");
   });
 });
+
+describe("removed colour steps", () => {
+  it("drops removed steps from the tokens and falls roles back to the nearest step", () => {
+    const cfg = defaultConfig();
+    cfg.color.removed = ["accent.100", "neutral.900", "accent.900"];
+    const r = resolved(cfg);
+    expect(r.has("primitive.color.accent.100")).toBe(false);
+    expect(r.has("primitive.color.accent.900")).toBe(false);
+    expect(hex(r, "semantic.color.accent-subtle")).toBe(hex(r, "primitive.color.accent.50"));
+    expect(hex(r, "semantic.color.foreground")).toBe(hex(r, "primitive.color.neutral.800"));
+  });
+
+  it("never removes the step that holds the user's own colour", () => {
+    const cfg = defaultConfig();
+    const anchorKey = `accent.${600}`; // #4f46e5 anchors at 600
+    cfg.color.removed = [anchorKey];
+    const r = resolved(cfg);
+    expect(hex(r, "semantic.color.accent")).toBe("#4f46e5");
+  });
+
+  it("old saved systems without a removed list still build", () => {
+    const cfg = defaultConfig();
+    delete (cfg.color as { removed?: string[] }).removed;
+    expect(() => resolved(cfg)).not.toThrow();
+  });
+});

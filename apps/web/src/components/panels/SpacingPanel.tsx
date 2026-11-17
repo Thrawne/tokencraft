@@ -2,7 +2,13 @@
 
 import { generateSpacing, SPACING_FULL, SPACING_PRESETS } from "@tokencraft/core";
 import { useBuilder } from "@/lib/store";
-import { AddChip, Chip, Field, GhostButton, NumberInput, Segmented } from "../ui";
+import { AddChip, Chip, Field, GhostButton, Label, NumberInput, Segmented } from "../ui";
+
+const SpaceIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden>
+    <path d="M2.5 3v10M13.5 3v10M6 8h4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+  </svg>
+);
 
 type Preset = keyof typeof SPACING_PRESETS | "custom";
 
@@ -35,27 +41,29 @@ export function SpacingPanel() {
           }
         />
         <div className="grid grid-cols-2 gap-3">
-          <div className="flex flex-col gap-1.5">
-            <span className="text-help text-ink/50">Base unit</span>
+          <div className="flex flex-col gap-2">
+            <Label>Base unit</Label>
             <NumberInput className="w-full" label="Base unit" value={spacing.base} min={1} max={16} onChange={(v) => update((d) => void (d.spacing.base = v))} />
           </div>
-          <div className="flex flex-col gap-1.5">
-            <span className="text-help text-ink/50">Largest step</span>
+          <div className="flex flex-col gap-2">
+            <Label>Largest step</Label>
             <NumberInput className="w-full" label="Largest step" value={spacing.max} min={8} max={512} onChange={(v) => update((d) => void (d.spacing.max = v))} />
           </div>
         </div>
       </Field>
 
       <Field
-        label="Steps"
-        help={`${scale.length} steps plus full. Remove any you won't use, or add your own (e.g. 6px).`}
+        label="Scale tokens"
+        help={`${scale.length} steps from ${scale[0] ?? 0}px to ${scale[scale.length - 1] ?? 0}px, plus full. Remove any you won’t use, or add your own.`}
         aside={edited && <GhostButton onClick={() => update((d) => void ((d.spacing.add = []), (d.spacing.remove = [])))}>Reset</GhostButton>}
       >
         <div className="flex flex-wrap gap-1.5">
           {scale.map((v) => (
             <Chip
               key={v}
-              removeLabel={`Remove ${v}px`}
+              icon={<SpaceIcon />}
+              value={v}
+              removeLabel={`Remove spacing-${v}`}
               onRemove={() =>
                 update((d) => {
                   if (d.spacing.add.includes(v)) d.spacing.add = d.spacing.add.filter((x) => x !== v);
@@ -63,12 +71,12 @@ export function SpacingPanel() {
                 })
               }
             >
-              {v}
-              {spacing.add.includes(v) && !generateSpacing({ ...spacing, add: [] }).includes(v) && <span className="ml-1 text-ink/40">custom</span>}
+              spacing-{String(v).replace(".", "_")}
+              {spacing.add.includes(v) && !generateSpacing({ ...spacing, add: [] }).includes(v) && <span aria-label="custom" className="size-1.5 rounded-full bg-[#008bfe]" />}
             </Chip>
           ))}
-          <Chip>
-            full<span className="ml-1 text-ink/40">{SPACING_FULL}</span>
+          <Chip icon={<SpaceIcon />} value={SPACING_FULL}>
+            spacing-full
           </Chip>
           <AddChip
             label="Add spacing step in px"
@@ -85,16 +93,16 @@ export function SpacingPanel() {
       </Field>
 
       <Field label="Scale" help="How the steps compare.">
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-2">
           {scale.map((v) => (
             <div key={v} className="flex items-center gap-3">
-              <span className="w-8 text-right text-help tabular-nums text-ink/50">{v}</span>
-              <span className="h-2 rounded-[2px] bg-ink/20" style={{ width: Math.min(v, 220) }} />
+              <span className="w-6 text-right text-[14px] leading-5 tabular-nums text-g-600">{v}</span>
+              <span className="h-3 max-w-[calc(100%-36px)] rounded-[3px] bg-[#cce8ff]" style={{ width: v * 3 + 48 }} />
             </div>
           ))}
           <div className="flex items-center gap-3">
-            <span className="w-8 text-right text-help text-ink/50">full</span>
-            <span className="h-2 flex-1 rounded-[2px] bg-ink/10" aria-label={`${SPACING_FULL}px`} />
+            <span className="w-6 text-right text-[14px] leading-5 text-g-600">full</span>
+            <span className="h-3 flex-1 rounded-[3px] bg-[#cce8ff]/60" aria-label={`${SPACING_FULL}px`} />
           </div>
         </div>
       </Field>

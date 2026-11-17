@@ -242,7 +242,7 @@ export function DesignDetails() {
   return (
     <div ref={root} style={{ display: "flex", minHeight: "100%", background: v("color-surface"), color: v("color-foreground") }}>
       {/* Sidebar */}
-      <nav aria-label="Design system sections" style={{ width: 220, flexShrink: 0, position: "sticky", top: 0, alignSelf: "flex-start", height: "calc(100vh - 116px)" /* canvas body height: viewport − app header − tab bar − gutter */, display: "flex", flexDirection: "column", gap: 2, padding: v("spacing-md"), borderRight: `1px solid ${v("color-border")}`, background: v("color-background") }}>
+      <nav aria-label="Design system sections" style={{ width: 220, flexShrink: 0, position: "sticky", top: 0, alignSelf: "flex-start", height: "calc(100vh - 143px)" /* canvas height: viewport − header (67) − tab bar (64) − bottom gutter (10) − borders */, display: "flex", flexDirection: "column", gap: 2, padding: v("spacing-md"), borderRight: `1px solid ${v("color-border")}`, background: v("color-background") }}>
         <label style={{ ...text("body-sm"), display: "flex", alignItems: "center", gap: v("spacing-sm"), padding: `${v("spacing-xs")} ${v("spacing-sm")}`, borderRadius: v("radius-field"), background: v("color-neutral-100"), marginBottom: v("spacing-sm"), ...muted }}>
           <Search style={{ width: 14, height: 14, flexShrink: 0 }} />
           <input

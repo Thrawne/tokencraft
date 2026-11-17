@@ -1,10 +1,22 @@
 "use client";
 
-import { generateNeutralRamp, generateRamp, RAMP_STEPS, STATE_NAMES, type StateName } from "@tokencraft/core";
-import { useMemo } from "react";
+import {
+  RAMP_STEPS,
+  STATE_NAMES,
+  colorFamilyName,
+  generateNeutralRamp,
+  generateRamp,
+  type RampStep,
+  type StateName,
+} from "@tokencraft/core";
+import { useEffect, useMemo, useState } from "react";
 import { useBuilder } from "@/lib/store";
 import { useSystem } from "@/lib/use-system";
-import { ColorInput, Field, GhostButton, SliderField } from "../ui";
+import { Down } from "../icons";
+import { AddButton, ColorInput, DarkSlider, Field, GhostButton, Label, StepChip } from "../ui";
+
+/** Stable empty list, so store selectors don't return a new array on every read. */
+const NONE: string[] = [];
 
 const STATE_LABEL: Record<StateName, string> = {
   destructive: "Destructive",
@@ -13,34 +25,92 @@ const STATE_LABEL: Record<StateName, string> = {
   success: "Success",
 };
 
-/** 50–900 strip; click a step to override it with a native picker. */
-function RampStrip({ name, base }: { name: string; base: Record<number, string> }) {
-  const overrides = useBuilder((s) => s.config.color.overrides);
-  const update = useBuilder((s) => s.update);
+/** "6.92 AA" — amber when text on this colour misses AA. */
+function ContrastBadge({ fg, bg }: { fg: string; bg: string }) {
+  const { contrast } = useSystem();
+  const check = contrast.find((c) => c.foreground === fg && c.background === bg);
+  if (!check) return null;
   return (
-    <div className="grid grid-cols-10 overflow-hidden rounded-chip shadow-ring">
-      {RAMP_STEPS.map((step) => {
+    <span
+      title={`Text on this colour: ${check.ratio.toFixed(2)}:1 (${check.level})`}
+      className={`shrink-0 text-[14px] tabular-nums tracking-[-0.01em] ${check.passes ? "text-g-400" : "text-warn"}`}
+    >
+      {check.ratio.toFixed(2)} {check.passes ? check.level : "AA"}
+    </span>
+  );
+}
+
+function ContrastWarning({ fg, bg }: { fg: string; bg: string }) {
+  const { contrast } = useSystem();
+  const check = contrast.find((c) => c.foreground === fg && c.background === bg);
+  if (!check || check.passes) return null;
+  return (
+    <p className="-mt-1 text-[12px] leading-4 tracking-[-0.01em] text-warn">
+      Contrast is off for this colour: text on it reads at {check.ratio.toFixed(2)}:1, below AA (4.5:1).
+    </p>
+  );
+}
+
+/**
+ * A scale as step chips. Click a swatch to edit that step; × removes the step from the
+ * scale (except the step holding your own colour). Removed steps can be added back.
+ */
+function ScaleChips({ name, family, ramp, anchor }: { name: string; family: string; ramp: Record<number, string>; anchor?: RampStep }) {
+  const overrides = useBuilder((s) => s.config.color.overrides);
+  const removed = useBuilder((s) => s.config.color.removed ?? NONE);
+  const update = useBuilder((s) => s.update);
+  const [restoring, setRestoring] = useState(false);
+  const gone = RAMP_STEPS.filter((st) => removed.includes(`${name}.${st}`) && st !== anchor);
+
+  useEffect(() => {
+    if (!restoring) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setRestoring(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [restoring]);
+
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {RAMP_STEPS.filter((st) => !gone.includes(st)).map((step) => {
         const key = `${name}.${step}`;
-        const value = overrides[key] ?? base[step]!;
-        const overridden = key in overrides;
+        const value = overrides[key] ?? ramp[step]!;
         return (
-          <label key={step} className="group relative h-9 cursor-pointer" style={{ background: value }} title={`${name}-${step} ${value}${overridden ? " (custom)" : ""}`}>
-            <input
-              type="color"
-              aria-label={`${name} ${step}`}
-              value={value}
-              onChange={(e) => update((d) => void (d.color.overrides[key] = e.target.value))}
-              className="absolute inset-0 size-full opacity-0"
-            />
-            {overridden && (
-              <span className="pointer-events-none absolute right-0.5 top-0.5 size-1.5 rounded-full bg-paper shadow-ring" />
-            )}
-            <span className="pointer-events-none absolute inset-x-0 bottom-0 text-center text-[9px] leading-3 text-paper opacity-0 mix-blend-difference group-hover:opacity-100">
-              {step}
-            </span>
-          </label>
+          <StepChip
+            key={step}
+            name={`${family}-${step}`}
+            color={value}
+            customised={key in overrides}
+            onEdit={(hex) => update((d) => void (d.color.overrides[key] = hex))}
+            onRemove={step === anchor ? undefined : () => update((d) => void (d.color.removed = [...(d.color.removed ?? []), key]))}
+            removeHint={step === anchor ? "This step is your colour itself, so it can’t be removed" : undefined}
+          />
         );
       })}
+      {gone.length > 0 && (
+        <span className="relative">
+          <AddButton label={`Add back (${gone.length})`} onClick={() => setRestoring((r) => !r)} />
+          {restoring && (
+            <>
+              <button aria-hidden tabIndex={-1} className="fixed inset-0 z-20 cursor-default" onClick={() => setRestoring(false)} />
+              {/* Menu 12 → 4 padding → rows 8 (concentric). */}
+              <ul role="menu" className="tc-menu absolute left-0 top-10 z-30 w-44 rounded-[12px] bg-white p-1 shadow-dialog" style={{ transformOrigin: "top left" }}>
+                {gone.map((st) => (
+                  <li key={st}>
+                    <button
+                      role="menuitem"
+                      onClick={() => update((d) => void (d.color.removed = (d.color.removed ?? []).filter((k) => k !== `${name}.${st}`)))}
+                      className="flex w-full items-center gap-2 rounded-[8px] px-2 py-1.5 text-left font-mono text-[13px] text-g-600 hover:bg-g-50"
+                    >
+                      <span className="size-4 rounded-[4px] shadow-ring" style={{ background: overrides[`${name}.${st}`] ?? ramp[st] }} />
+                      {family}-{st}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </span>
+      )}
     </div>
   );
 }
@@ -51,16 +121,48 @@ function resetOverrides(prefix: string) {
   });
 }
 
+/** Chevron inside the state's hex field that switches which state is shown. */
+function StatePicker({ value, onChange }: { value: StateName; onChange: (s: StateName) => void }) {
+  const states = useBuilder((s) => s.config.color.states);
+  const [open, setOpen] = useState(false);
+  return (
+    <span className="relative -mr-1.5 flex">
+      <button aria-label="Choose state" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex size-6 items-center justify-center rounded-[6px] text-g-400 hover:bg-g-50 hover:text-g-900">
+        <Down size={16} />
+      </button>
+      {open && (
+        <>
+          <button aria-hidden tabIndex={-1} className="fixed inset-0 z-20 cursor-default" onClick={() => setOpen(false)} />
+          <ul role="menu" className="tc-menu absolute right-0 top-8 z-30 w-40 rounded-[12px] bg-white p-1 shadow-dialog">
+            {STATE_NAMES.map((s) => (
+              <li key={s}>
+                <button
+                  role="menuitemradio"
+                  aria-checked={s === value}
+                  onClick={() => (onChange(s), setOpen(false))}
+                  className={`flex w-full items-center gap-2 rounded-[8px] px-2 py-1.5 text-left text-[14px] hover:bg-g-50 ${s === value ? "text-g-900" : "text-g-600"}`}
+                >
+                  <span className="size-3 rounded-full" style={{ background: states[s] }} />
+                  {STATE_LABEL[s]}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </span>
+  );
+}
+
 export function ColorPanel() {
   const color = useBuilder((s) => s.config.color);
   const update = useBuilder((s) => s.update);
   const { contrast } = useSystem();
-  const accentRamp = useMemo(() => generateRamp(color.accent).ramp, [color.accent]);
+  const [state, setState] = useState<StateName>("destructive");
+
+  const accent = useMemo(() => generateRamp(color.accent), [color.accent]);
   const neutralRamp = useMemo(() => generateNeutralRamp(color.accent, color.neutralTint), [color.accent, color.neutralTint]);
-  const stateRamps = useMemo(
-    () => Object.fromEntries(STATE_NAMES.map((s) => [s, generateRamp(color.states[s]).ramp])),
-    [color.states],
-  );
+  const stateRamp = useMemo(() => generateRamp(color.states[state]), [color.states, state]);
   const hasOverrides = (p: string) => Object.keys(color.overrides).some((k) => k.startsWith(`${p}.`));
   const failing = contrast.filter((c) => !c.passes);
 
@@ -70,60 +172,68 @@ export function ColorPanel() {
         label="Accent"
         lock="accent"
         help="Your brand colour. The 50–900 scale is generated from it; click any step to fine-tune."
-        aside={hasOverrides("accent") && <GhostButton onClick={() => resetOverrides("accent")}>Reset steps</GhostButton>}
+        aside={hasOverrides("accent") && <GhostButton onClick={() => resetOverrides("accent")}>Reset edits</GhostButton>}
       >
-        <ColorInput value={color.accent} onChange={(v) => update((d) => void (d.color.accent = v))} label="Accent colour" />
-        <RampStrip name="accent" base={accentRamp} />
+        <div className="flex flex-col gap-2">
+          <ColorInput value={color.accent} onChange={(v) => update((d) => void (d.color.accent = v))} label="Accent colour" trailing={<ContrastBadge fg="accent-foreground" bg="accent" />} />
+          <ContrastWarning fg="accent-foreground" bg="accent" />
+        </div>
+        <ScaleChips name="accent" family={colorFamilyName(color.accent)} ramp={accent.ramp} anchor={accent.anchor} />
       </Field>
 
       <Field
         label="Neutral"
         lock="neutral"
         help="Greys for text, borders and surfaces, tinted toward your accent."
-        aside={hasOverrides("neutral") && <GhostButton onClick={() => resetOverrides("neutral")}>Reset steps</GhostButton>}
+        aside={hasOverrides("neutral") && <GhostButton onClick={() => resetOverrides("neutral")}>Reset edits</GhostButton>}
       >
-        <SliderField
+        <DarkSlider
           label="Neutral tint"
           value={Math.round(color.neutralTint * 100)}
           min={0}
           max={100}
-          suffix="%"
-          onChange={(v) => update((d) => void (d.color.neutralTint = Math.min(1, Math.max(0, v / 100))))}
+          format={(v) => `${v}%`}
+          onChange={(v) => update((d) => void (d.color.neutralTint = v / 100))}
         />
-        <RampStrip name="neutral" base={neutralRamp} />
+        <ScaleChips name="neutral" family="grey" ramp={neutralRamp} />
       </Field>
 
-      <Field label="States" lock="states" help="Feedback colours. Each gets its own scale.">
-        <div className="flex flex-col gap-3">
-          {STATE_NAMES.map((s) => (
-            <div key={s} className="flex flex-col gap-1.5">
-              <div className="flex items-center justify-between">
-                <span className="text-help text-ink/64">{STATE_LABEL[s]}</span>
-                {hasOverrides(s) && <GhostButton onClick={() => resetOverrides(s)}>Reset steps</GhostButton>}
-              </div>
-              <ColorInput size="sm" value={color.states[s]} onChange={(v) => update((d) => void (d.color.states[s] = v))} label={`${STATE_LABEL[s]} colour`} />
-              <RampStrip name={s} base={stateRamps[s]!} />
-            </div>
-          ))}
+      <Field
+        label="States"
+        lock="states"
+        help="Feedback colours. Each gets its own scale."
+        aside={hasOverrides(state) && <GhostButton onClick={() => resetOverrides(state)}>Reset edits</GhostButton>}
+      >
+        <div className="flex flex-col gap-2">
+          <Label>{STATE_LABEL[state]}</Label>
+          <ColorInput
+            value={color.states[state]}
+            onChange={(v) => update((d) => void (d.color.states[state] = v))}
+            label={`${STATE_LABEL[state]} colour`}
+            trailing={
+              <>
+                <ContrastBadge fg={`${state}-foreground`} bg={state} />
+                <StatePicker value={state} onChange={setState} />
+              </>
+            }
+          />
+          <ContrastWarning fg={`${state}-foreground`} bg={state} />
         </div>
+        <ScaleChips name={state} family={colorFamilyName(color.states[state])} ramp={stateRamp.ramp} anchor={stateRamp.anchor} />
       </Field>
 
       <Field
         label="Contrast"
         help="WCAG checks on the colour pairs your UI renders."
-        aside={
-          <span className={`text-help ${failing.length ? "text-fail" : "text-pass"}`}>
-            {failing.length ? `${failing.length} failing` : "All pass"}
-          </span>
-        }
+        aside={<span className={`text-[12px] ${failing.length ? "text-warn" : "text-pass"}`}>{failing.length ? `${failing.length} below AA` : "All pass"}</span>}
       >
         <ul className="flex flex-col gap-1">
           {contrast.map((c) => (
-            <li key={`${c.foreground}/${c.background}`} className="flex items-center justify-between text-help">
-              <span className="text-ink/64">
-                {c.foreground} <span className="text-ink/40">on</span> {c.background}
+            <li key={`${c.foreground}/${c.background}`} className="flex items-center justify-between text-[12px] leading-5">
+              <span className="font-mono text-g-600">
+                {c.foreground} <span className="font-sans text-g-400">on</span> {c.background}
               </span>
-              <span className={`tabular-nums ${c.passes ? "text-ink/64" : "text-fail"}`}>
+              <span className={`tabular-nums ${c.passes ? "text-g-400" : "text-warn"}`}>
                 {c.ratio.toFixed(2)} · {c.level}
               </span>
             </li>

@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  RAMP_STEPS,
+  STATE_NAMES,
   buildTokens,
   contrastReport,
   resolveTree,
@@ -19,6 +21,24 @@ export interface SystemView {
   fonts: string[];
 }
 
+/**
+ * Preview only: removed scale steps are left out of the tokens, but the canvas templates
+ * reference some steps directly, so point each missing step at its nearest remaining one.
+ */
+function withRemovedStepsFilled(vars: Record<string, string>): Record<string, string> {
+  const out = { ...vars };
+  for (const name of ["accent", "neutral", ...STATE_NAMES]) {
+    const present = RAMP_STEPS.filter((st) => `--color-${name}-${st}` in vars);
+    if (present.length === RAMP_STEPS.length || present.length === 0) continue;
+    for (const st of RAMP_STEPS) {
+      if (present.includes(st)) continue;
+      const nearest = present.reduce((a, b) => (Math.abs(b - st) < Math.abs(a - st) ? b : a));
+      out[`--color-${name}-${st}`] = vars[`--color-${name}-${nearest}`]!;
+    }
+  }
+  return out;
+}
+
 /** Build + resolve the current config. Keeps the last good result if an edit is mid-way invalid. */
 export function useSystem(): SystemView {
   const config = useBuilder((s) => s.config);
@@ -28,7 +48,7 @@ export function useSystem(): SystemView {
       const resolved = resolveTree(buildTokens(config));
       last.current = {
         resolved,
-        vars: toCssVariables(resolved),
+        vars: withRemovedStepsFilled(toCssVariables(resolved)),
         contrast: contrastReport(resolved),
         fonts: usedFontFamilies(resolved),
       };

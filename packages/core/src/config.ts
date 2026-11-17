@@ -34,6 +34,12 @@ export interface ColorConfig {
   states: Record<StateName, string>;
   /** Per-step manual overrides, keyed like "accent.500" or "warning.100". */
   overrides: Record<string, string>;
+  /**
+   * Steps removed from a scale, keyed like "accent.900". Removed steps leave the exports;
+   * roles that used one fall back to the nearest remaining step. Optional so systems
+   * saved before this existed still load.
+   */
+  removed?: string[];
 }
 
 export const BODY_STYLES = ["lg", "md", "sm", "xs"] as const;
@@ -114,6 +120,7 @@ export function defaultConfig(): SystemConfig {
         success: "#16a34a",
       },
       overrides: {},
+      removed: [],
     },
     typography: {
       headingFamily: "Inter",

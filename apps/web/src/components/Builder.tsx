@@ -1,34 +1,27 @@
 "use client";
 
 import { LOCK_KEYS } from "@tokencraft/core";
-import { Dices, Download, Lock, Undo2 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { Undo2 } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useBuilder, type Section } from "@/lib/store";
 import { useAutosave } from "@/lib/use-autosave";
 import { useGoogleFonts, useSystem } from "@/lib/use-system";
+import { Canvas } from "./Canvas";
+import { ExportDialog } from "./ExportDialog";
+import { ChevronsUpDown, CloudCheck, Dices, Download2, Lock2, LogoMark, SidebarLeft } from "./icons";
 import { ColorPanel } from "./panels/ColorPanel";
 import { RadiusPanel } from "./panels/RadiusPanel";
 import { SpacingPanel } from "./panels/SpacingPanel";
 import { TypePanel } from "./panels/TypePanel";
-import { Canvas } from "./Canvas";
-import { ExportDialog } from "./ExportDialog";
-import { Logo } from "./Logo";
+
+/* Layout and chrome follow the TokenCraft Figma design (file 92PtXj…, node 1027:26645). */
 
 const SECTIONS: Array<{ id: Section; label: string }> = [
   { id: "color", label: "Colour" },
   { id: "spacing", label: "Spacing" },
   { id: "radius", label: "Radius" },
-  { id: "type", label: "Type" },
+  { id: "type", label: "Typography" },
 ];
-
-function PanelIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden>
-      <rect x="2" y="2.5" width="12" height="11" rx="2.5" stroke="currentColor" strokeWidth="1.3" />
-      <path d="M6 2.5v11" stroke="currentColor" strokeWidth="1.3" />
-    </svg>
-  );
-}
 
 function SystemName() {
   const name = useBuilder((s) => s.system?.name ?? "");
@@ -45,16 +38,21 @@ function SystemName() {
         if (e.key === "Enter") (e.target as HTMLInputElement).blur();
         if (e.key === "Escape") (setDraft(name), (e.target as HTMLInputElement).blur());
       }}
-      size={Math.max(8, draft.length)}
-      className="h-8 rounded-chip bg-transparent px-1.5 text-ui text-ink outline-none hover:bg-ink/[0.04] focus:bg-ink/[0.04]"
+      size={Math.max(6, draft.length)}
+      className="-mx-1.5 h-7 rounded-[6px] bg-transparent px-1.5 text-[14px] font-semibold tracking-[-0.03em] text-[#171717] outline-none hover:bg-g-50 focus:bg-g-50"
     />
   );
 }
 
+/** Cloud icon: saved, saving (pulsing) or failed. */
 function SaveStatus() {
   const state = useBuilder((s) => s.saveState);
-  const label = state === "saving" ? "Saving…" : state === "error" ? "Couldn’t save in this browser" : "Saved";
-  return <span className={`text-help ${state === "error" ? "text-fail" : "text-ink/50"}`}>{label}</span>;
+  const label = state === "saving" ? "Saving…" : state === "error" ? "Couldn’t save in this browser" : "Saved in this browser";
+  return (
+    <span title={label} aria-live="polite" aria-label={label} className={`flex ${state === "error" ? "text-fail" : state === "saving" ? "animate-pulse text-g-400" : "text-g-400"}`}>
+      <CloudCheck size={16} />
+    </span>
+  );
 }
 
 /** Randomize: reshuffles everything not locked. Locks live beside each section title. */
@@ -64,29 +62,82 @@ function Randomize() {
   return (
     <div className="flex items-center gap-2">
       {beforeRandomize && (
-        <button onClick={undoRandomize} className="tc-press flex h-8 items-center gap-1.5 rounded-control px-2.5 text-ui text-ink/64 hover:bg-ink/[0.05] hover:text-ink">
+        <button onClick={undoRandomize} className="tc-press flex h-8 items-center gap-1.5 rounded-[10px] px-2 text-[14px] tracking-[-0.01em] text-g-600 hover:bg-g-50 hover:text-g-900">
           <Undo2 size={14} /> Undo
         </button>
       )}
       {locks.length > 0 && (
-        <span className="flex items-center gap-1 text-help text-ink/50" title="Locked parts stay when you randomize">
-          <Lock size={12} /> {locks.length} locked
+        <span className="flex items-center gap-1 text-[12px] text-g-400" title="Locked parts stay when you randomize">
+          <Lock2 size={14} /> {locks.length} locked
         </span>
       )}
       <button
         onClick={randomize}
         disabled={allLocked}
         title={allLocked ? "Everything is locked" : "Shuffle everything that isn’t locked"}
-        className="tc-press flex h-8 items-center gap-1.5 rounded-control px-2.5 text-ui shadow-ring hover:bg-ink/[0.04] disabled:text-ink/30"
+        className="tc-press flex h-8 items-center gap-[5px] rounded-[10px] border border-g-150 bg-field px-2 text-[14px] tracking-[-0.01em] text-[#171717] hover:bg-g-25 disabled:text-g-400"
       >
-        <Dices size={15} /> Randomize
+        <Dices size={16} /> Randomize
       </button>
     </div>
   );
 }
 
+/**
+ * Section switcher from the design: collapsed, it shows the current section with
+ * up/down chevrons; open, it expands into a segmented row of every section.
+ */
+function SectionSwitcher() {
+  const { section, setSection } = useBuilder();
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const current = SECTIONS.find((s) => s.id === section)!;
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => !root.current?.contains(e.target as Node) && setOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", onDown);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  // Track 12 → 2px → items 10 (concentric).
+  return (
+    <div ref={root} className="inline-flex self-start rounded-[12px] bg-g-50 p-0.5">
+      {open ? (
+        <div role="radiogroup" aria-label="Section" className="tc-switcher-open flex">
+          {SECTIONS.map((s) => (
+            <button
+              key={s.id}
+              role="radio"
+              aria-checked={s.id === section}
+              onClick={() => (setSection(s.id), setOpen(false))}
+              className={`tc-press rounded-[10px] px-3 py-1.5 text-[14px] leading-5 tracking-[-0.01em] ${
+                s.id === section ? "bg-white text-[#171717] shadow-btn" : "text-g-500 hover:text-[#171717]"
+              }`}
+            >
+              {s.label}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <button onClick={() => setOpen(true)} aria-haspopup="true" aria-expanded={false} aria-label={`Section: ${current.label}. Change section`} className="tc-press flex items-center">
+          <span className="rounded-[10px] bg-white px-3 py-1.5 text-[14px] leading-5 tracking-[-0.01em] text-[#171717] shadow-btn">{current.label}</span>
+          <span className="flex p-1.5 text-g-500">
+            <ChevronsUpDown size={20} />
+          </span>
+        </button>
+      )}
+    </div>
+  );
+}
+
 export function Builder() {
-  const { section, setSection, panelOpen, togglePanel } = useBuilder();
+  const { section, panelOpen, togglePanel } = useBuilder();
   const { fonts } = useSystem();
   useGoogleFonts(fonts);
   useAutosave();
@@ -95,53 +146,40 @@ export function Builder() {
   const closeExport = useCallback(() => setExporting(false), []);
 
   return (
-    <div className="flex h-full flex-col">
-      {/* Full-screen chrome: header and sidebar sit flat on the paper; only the canvas is framed. */}
-      <header className="flex h-14 shrink-0 items-center justify-between px-4">
-        <div className="flex items-center gap-3">
+    <div className="flex h-full flex-col bg-white">
+      <header className="flex h-[67px] shrink-0 items-center justify-between border-b border-g-50 px-8">
+        <div className="flex items-center gap-6">
           <button
             onClick={togglePanel}
             aria-label={panelOpen ? "Hide controls" : "Show controls"}
             aria-pressed={panelOpen}
-            className="flex size-8 items-center justify-center rounded-chip text-ink/64 hover:bg-ink/[0.05] hover:text-ink"
+            className="tc-press -m-1.5 flex size-7 items-center justify-center rounded-[6px] text-[#171717] hover:bg-g-50"
           >
-            <PanelIcon />
+            <SidebarLeft size={16} />
           </button>
-          <a href="#" aria-label="All design systems" className="tc-press flex items-center gap-3 rounded-chip px-1 py-1 hover:bg-ink/[0.04]">
-            <Logo />
-            <span className="text-ui">TokenCraft</span>
-          </a>
-          <span className="text-ui text-ink/30">/</span>
-          <SystemName />
-          <SaveStatus />
+          <div className="flex items-center gap-3">
+            <a href="#" aria-label="All design systems" title="All design systems" className="tc-press flex rounded-[6px]">
+              <LogoMark size={22} />
+            </a>
+            <SystemName />
+            <SaveStatus />
+          </div>
         </div>
         <span className="flex items-center gap-2">
           <Randomize />
-          <button
-            onClick={() => setExporting(true)}
-            className="tc-press flex h-8 items-center gap-1.5 rounded-control bg-ink px-2.5 text-ui text-paper shadow-primary"
-          >
-            <Download size={14} /> Export
+          <button onClick={() => setExporting(true)} className="tc-press flex h-8 items-center gap-2 rounded-[12px] bg-[#171717] px-3 text-[14px] tracking-[-0.008em] text-[#fdfdfd]">
+            <Download2 size={16} /> Export
           </button>
         </span>
       </header>
 
       <div className="flex min-h-0 flex-1">
         {panelOpen && (
-          <aside aria-label="Design system controls" className="flex w-[372px] shrink-0 flex-col">
-            <nav className="flex shrink-0 items-center gap-1 px-6 pb-2">
-              {SECTIONS.map((s) => (
-                <button
-                  key={s.id}
-                  onClick={() => setSection(s.id)}
-                  aria-current={section === s.id ? "page" : undefined}
-                  className={`h-8 rounded-chip px-2.5 text-ui ${section === s.id ? "bg-ink/[0.05] text-ink" : "text-ink/50 hover:text-ink"}`}
-                >
-                  {s.label}
-                </button>
-              ))}
-            </nav>
-            <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6">
+          <aside aria-label="Design system controls" className="flex w-[440px] shrink-0 flex-col min-[1700px]:w-[508px]">
+            <div className="shrink-0 px-8 pb-6 pt-4">
+              <SectionSwitcher />
+            </div>
+            <div key={section} className="tc-view-in min-h-0 flex-1 overflow-y-auto px-8 pb-8">
               {section === "color" && <ColorPanel />}
               {section === "spacing" && <SpacingPanel />}
               {section === "radius" && <RadiusPanel />}
@@ -150,7 +188,7 @@ export function Builder() {
           </aside>
         )}
 
-        <main className={`min-w-0 flex-1 pb-[var(--canvas-gutter)] pr-[var(--canvas-gutter)] ${panelOpen ? "" : "pl-[var(--canvas-gutter)]"}`}>
+        <main className={`flex min-w-0 flex-1 flex-col pb-2.5 pr-3 ${panelOpen ? "" : "pl-3"}`}>
           <Canvas />
         </main>
       </div>

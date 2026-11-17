@@ -9,11 +9,18 @@ import { Builder } from "./Builder";
 import { Library } from "./Library";
 import { Onboarding } from "./Onboarding";
 import { startSystem } from "@/lib/new-system";
+import { SharedView } from "./SharedView";
 
-/** Routes by hash: "" → library, "#/new" → guided setup, "#/s/<id>" → that system in the builder. */
+/**
+ * Routes by hash: "" → library, "#/new" → guided setup, "#/s/<id>" → that system in the
+ * builder, "#/view/<code>" → a shared snapshot, read-only.
+ */
 const NEW = "new";
+const VIEW = "view:";
 function idFromHash(): string | null {
   if (window.location.hash === "#/new") return NEW;
+  const shared = /^#\/view\/([\w-]+)$/.exec(window.location.hash);
+  if (shared) return VIEW + shared[1];
   const m = /^#\/s\/([\w-]+)$/.exec(window.location.hash);
   return m ? m[1]! : null;
 }
@@ -37,6 +44,7 @@ export function App() {
 
   useEffect(() => {
     if (route === undefined) return;
+    if (route?.startsWith(VIEW)) return; // SharedView opens it
     if (route === null || route === NEW) {
       useBuilder.getState().close();
       return;
@@ -62,6 +70,7 @@ export function App() {
   }, []);
 
   if (route === undefined) return null;
+  if (route?.startsWith(VIEW)) return <SharedView key={route} code={route.slice(VIEW.length)} />;
   if (route === NEW) return <Onboarding onSkip={() => void startSystem("My first system")} />;
   if (route && missing) {
     return (

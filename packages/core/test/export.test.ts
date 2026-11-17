@@ -30,7 +30,9 @@ describe("exports", () => {
     expect(css).toContain("--color-accent: #4f46e5;");
     expect(css).toContain("--radius-full: 999px;");
     expect(css).toContain(".text-h1 {");
-    const names = [...css.matchAll(/^\s+(--[\w-]+):/gm)].map((m) => m[1]);
+    // Every variable once in :root (the dark-mode blocks then redefine some on purpose).
+    const root = css.slice(css.indexOf(":root {"), css.indexOf("\n}\n", css.indexOf(":root {")));
+    const names = [...root.matchAll(/^\s+(--[\w-]+):/gm)].map((m) => m[1]);
     expect(new Set(names).size).toBe(names.length);
   });
 
@@ -61,7 +63,7 @@ describe("exports", () => {
     // No object values left anywhere outside $extensions.
     const walk = (n: Record<string, unknown>, path = ""): string[] =>
       Object.entries(n).flatMap(([k, v]) =>
-        k === "$extensions" ? [] : k === "$value" ? (typeof v === "object" && v !== null && !("fontSize" in (v as object)) ? [path] : []) : typeof v === "object" && v !== null ? walk(v as Record<string, unknown>, `${path}.${k}`) : [],
+        k === "$extensions" ? [] : k === "$value" ? (typeof v === "object" && v !== null && !Array.isArray(v) && !("fontSize" in (v as object)) ? [path] : []) : typeof v === "object" && v !== null ? walk(v as Record<string, unknown>, `${path}.${k}`) : [],
       );
     expect(walk(tree)).toEqual([]);
   });

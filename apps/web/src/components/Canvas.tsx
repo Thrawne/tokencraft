@@ -2,14 +2,13 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { useBuilder, type CanvasView } from "@/lib/store";
-import { useSystem } from "@/lib/use-system";
+import { flipScalesForDark, useSystem } from "@/lib/use-system";
 import { Dashboard } from "./preview/Dashboard";
-import { DesignDetails } from "./preview/DesignDetails";
 import { Marketing } from "./preview/Marketing";
 import { ScaledFrame } from "./preview/ScaledFrame";
-import { BookOpen, ChevronDown } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
-import { Components as ComponentsIcon, Cursor3, Layout2, News, Web } from "./icons";
+import { Components as ComponentsIcon, Cursor3, Eclipse, Layout2, News, Web } from "./icons";
 import { BlogPost } from "./preview/BlogPost";
 import { Inspector } from "./preview/Inspector";
 import { Components } from "./preview/Components";
@@ -22,7 +21,6 @@ const TABS: Array<{ id: CanvasView; label: string; icon: ReactNode }> = [
   { id: "dashboard", label: "Dashboard", icon: <Layout2 size={16} /> },
   { id: "components", label: "Components", icon: <ComponentsIcon size={16} /> },
   { id: "blog", label: "Blog Post", icon: <News size={16} /> },
-  { id: "details", label: "Design Details", icon: <BookOpen size={16} strokeWidth={1.6} /> },
 ];
 
 const MAX_VISIBLE = 3;
@@ -151,6 +149,32 @@ function CanvasTabs({ value, onChange }: { value: CanvasView; onChange: (v: Canv
   );
 }
 
+/** "Dark Mode" toggle from the design: previews the generated dark mode. D toggles it. */
+function DarkModeToggle() {
+  const on = useBuilder((s) => s.dark);
+  const toggle = useBuilder((s) => s.toggleDark);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      if (e.key.toLowerCase() !== "d" || e.metaKey || e.ctrlKey || e.altKey || t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName)) return;
+      toggle();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [toggle]);
+  return (
+    <button
+      onClick={toggle}
+      aria-pressed={on}
+      title="Preview the generated dark mode (D)"
+      className={`tc-press flex h-8 shrink-0 items-center gap-[5px] whitespace-nowrap rounded-[10px] px-3 text-[14px] tracking-[-0.01em] text-[#171717] ${on ? "bg-g-50" : "hover:bg-g-25"}`}
+    >
+      <Eclipse size={16} />
+      Dark Mode
+    </button>
+  );
+}
+
 /** "Inspector Off / On" toggle from the design. I toggles it from anywhere outside a field. */
 function InspectorToggle() {
   const on = useBuilder((s) => s.inspect);
@@ -184,7 +208,11 @@ function InspectorToggle() {
 export function Canvas() {
   const view = useBuilder((s) => s.view);
   const setView = useBuilder((s) => s.setView);
-  const { vars } = useSystem();
+  const system = useSystem();
+  const dark = useBuilder((s) => s.dark);
+  // Templates get flipped scales in dark preview.
+  // Design Details (preview/DesignDetails.tsx) is tabled: Brand guidelines covers it.
+  const vars = dark ? flipScalesForDark(system.darkVars) : system.vars;
   const scroller = useRef<HTMLDivElement>(null);
   const inspecting = useBuilder((s) => s.inspect);
   const library = useBuilder((s) => iconLibrary(s.config).id);
@@ -199,11 +227,12 @@ export function Canvas() {
       <div className="flex h-16 shrink-0 items-center justify-between gap-3 pr-1">
         <CanvasTabs value={view} onChange={setView} />
         <span className="flex shrink-0 items-center gap-3">
-          {view !== "details" && scale && (
+          {scale && (
             <span className="shrink-0 whitespace-nowrap text-[13px] tabular-nums text-g-400" title="Canvas width: templates reflow to it">
               {scale.width}px
             </span>
           )}
+          <DarkModeToggle />
           <InspectorToggle />
         </span>
       </div>
@@ -239,7 +268,6 @@ export function Canvas() {
             <BlogPost />
           </ScaledFrame>
         )}
-        {view === "details" && <DesignDetails />}
         <Inspector root={scroller} />
         </IconLibraryProvider>
       </div>

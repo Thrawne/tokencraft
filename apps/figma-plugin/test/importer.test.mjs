@@ -22,7 +22,9 @@ function mockFigma(fonts = [["Inter", ["Regular", "Medium", "Semi Bold", "Bold",
   const collections = [];
   const variables = new Map();
   const styles = [];
+  const effects = [];
   const loaded = [];
+  const env = { modeLimit: 0 };
   const figma = {
     variables: {
       async getLocalVariableCollectionsAsync() { return collections.filter((c) => !c.removed); },
@@ -30,6 +32,12 @@ function mockFigma(fonts = [["Inter", ["Regular", "Medium", "Semi Bold", "Bold",
       createVariableCollection(name) {
         const c = withData({ id: `C${nextId++}`, name, modes: [{ modeId: `M${nextId++}`, name: "Mode 1" }], variableIds: [] });
         c.renameMode = (id, n) => (c.modes.find((m) => m.modeId === id).name = n);
+        c.addMode = (n) => {
+          if (env.modeLimit && c.modes.length >= env.modeLimit) throw new Error("Limited to 1 mode");
+          const id = `M${nextId++}`;
+          c.modes.push({ modeId: id, name: n });
+          return id;
+        };
         collections.push(c);
         return c;
       },
@@ -48,6 +56,12 @@ function mockFigma(fonts = [["Inter", ["Regular", "Medium", "Semi Bold", "Bold",
     async listAvailableFontsAsync() { return fonts.flatMap(([family, ss]) => ss.map((style) => ({ fontName: { family, style } }))); },
     async loadFontAsync(f) { loaded.push(`${f.family} ${f.style}`); },
     async getLocalTextStylesAsync() { return styles; },
+    async getLocalEffectStylesAsync() { return effects; },
+    createEffectStyle() {
+      const e = withData({ id: `E${nextId++}`, effects: [] });
+      effects.push(e);
+      return e;
+    },
     createTextStyle() {
       const s = withData({ id: `S${nextId++}`, bound: {} });
       s.setBoundVariable = (field, v) => (s.bound[field] = v.id);
@@ -55,7 +69,7 @@ function mockFigma(fonts = [["Inter", ["Regular", "Medium", "Semi Bold", "Bold",
       return s;
     },
   };
-  return { figma, collections, variables, styles, loaded };
+  return Object.assign(env, { figma, collections, variables, styles, effects, loaded });
 }
 
 function load(figma) {
@@ -188,4 +202,53 @@ test("italic style uses an italic font and names match core", async () => {
   eq(it.fontName, { family: "Inter", style: "Italic" });
   const core = readFileSync(new URL("../../../packages/core/src/typography.ts", here), "utf8");
   for (const [k, v] of Object.entries(FIGMA_STYLE_NAMES)) assert.ok(core.includes(`${k.includes("-") ? `"${k}"` : k}: "${v}"`), `core missing ${k}`);
+});
+
+test("semantic colours get a Dark mode; components follow by alias", async () => {
+  const env = mockFigma();
+  const { importTokens } = load(env.figma);
+  const r = await importTokens(fixture);
+  assert.equal(r.darkMode, true);
+  const sem = colOf(env, "Semantic");
+  eq(sem.modes.map((m) => m.name), ["Light", "Dark"]);
+  const bg = byName(env, "color/background");
+  const [light, dark] = sem.modes.map((m) => bg.valuesByMode[m.modeId]);
+  assert.equal(light.type, "VARIABLE_ALIAS");
+  assert.equal(env.variables.get(dark.id).name, "color/neutral/900");
+  assert.equal(env.variables.get(light.id).name, "color/white");
+  // Accent keeps its light value in dark.
+  const acc = byName(env, "color/accent");
+  assert.equal(acc.valuesByMode[sem.modes[1].modeId].id, acc.valuesByMode[sem.modes[0].modeId].id);
+  // Re-import reuses the Dark mode instead of adding another.
+  await importTokens(fixture);
+  assert.equal(sem.modes.length, 2);
+});
+
+test("a plan with one mode still imports, with a note", async () => {
+  const env = mockFigma();
+  env.modeLimit = 1;
+  const { importTokens } = load(env.figma);
+  const r = await importTokens(fixture);
+  assert.equal(r.darkMode, false);
+  assert.match(r.notes[0], /Dark mode needs more than one variable mode/);
+});
+
+test("shadows become effect styles, not variables", async () => {
+  const env = mockFigma();
+  const { importTokens } = load(env.figma);
+  const r = await importTokens(fixture);
+  assert.ok(![...env.variables.values()].some((v) => v.name.startsWith("shadow")));
+  const names = env.effects.map((e) => e.name).sort();
+  assert.ok(names.includes("Fixture System/Shadow/Card"));
+  assert.ok(names.includes("Fixture System/Shadow/Steps/XL"));
+  assert.equal(r.effects.created, 9);
+  const md = env.effects.find((e) => e.name.endsWith("/Steps/MD"));
+  assert.equal(md.effects.length, 2);
+  assert.equal(md.effects[0].type, "DROP_SHADOW");
+  assert.deepEqual(JSON.parse(JSON.stringify(md.effects[0].offset)), { x: 0, y: 4 });
+  assert.equal(md.effects[0].radius, 8);
+  assert.ok(md.effects[0].color.a > 0 && md.effects[0].color.a < 0.2);
+  const again = await importTokens(fixture);
+  assert.equal(again.effects.updated, 9);
+  assert.equal(env.effects.length, 9);
 });

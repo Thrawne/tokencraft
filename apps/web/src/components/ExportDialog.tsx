@@ -6,12 +6,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useBuilder } from "@/lib/store";
 import { ClaudePanel } from "./ClaudePanel";
 import { FigmaPanel } from "./FigmaPanel";
+import { GuidelinesPanel } from "./GuidelinesPanel";
 
-type Choice = ExportFormat | "claude" | "figma";
+type Choice = ExportFormat | "claude" | "figma" | "guidelines";
 
 const FORMATS: Array<{ id: Choice; title: string; body: string }> = [
   { id: "claude", title: "Claude", body: "Connect once; Claude can load every system you make, always the latest. Or download a Skill." },
   { id: "figma", title: "Figma", body: "Variables plus text styles you can apply straight away, through the TokenCraft plugin." },
+  { id: "guidelines", title: "Brand guidelines", body: "A client-ready page of the whole system. Save it as a PDF or an HTML file." },
   { id: "dtcg", title: "Design tokens (JSON)", body: "W3C DTCG format with aliases. For Style Dictionary, Tokens Studio and other tools." },
   { id: "css", title: "CSS variables", body: "Every token as a custom property, plus a class for each text style." },
   { id: "tailwind", title: "Tailwind v4", body: "An @theme file: bg-accent, p-4 on your base unit, rounded-md, text-h1…" },
@@ -37,7 +39,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
   const closeRef = useRef<HTMLButtonElement>(null);
 
   const current = useMemo(() => (system ? updateSystem(system, config) : null), [system, config]);
-  const file = useMemo(() => (current && format !== "claude" && format !== "figma" ? exportSystem(current, format, values) : null), [current, format, values]);
+  const file = useMemo(() => (current && format !== "claude" && format !== "figma" && format !== "guidelines" ? exportSystem(current, format, values) : null), [current, format, values]);
 
   useEffect(() => {
     closeRef.current?.focus();
@@ -104,6 +106,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
 
           {format === "claude" && <ClaudePanel system={current} />}
           {format === "figma" && <FigmaPanel system={current} />}
+          {format === "guidelines" && <GuidelinesPanel system={current} />}
           {/* Preview */}
           {file && (
           <div className="flex min-h-0 min-w-0 flex-col">

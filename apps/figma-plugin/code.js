@@ -48,7 +48,10 @@ function flatten(tree) {
       const child = node[key];
       if (!child || typeof child !== "object") continue;
       const path = prefix ? `${prefix}.${key}` : key;
-      if (isToken(child)) out.push({ path, type: child.$type || groupType, value: child.$value, description: child.$description });
+      if (isToken(child)) {
+        const modes = (child.$extensions && child.$extensions["app.tokencraft"] && child.$extensions["app.tokencraft"].modes) || {};
+        out.push({ path, type: child.$type || groupType, value: child.$value, description: child.$description, dark: modes.dark });
+      }
       else walk(child, path, groupType);
     }
   };
@@ -146,7 +149,7 @@ async function importTokens(tree, fileName) {
   const tokens = flatten(tree);
   if (!tokens.length) throw new Error("No tokens found. Export “Design tokens (JSON)” from TokenCraft and import that file.");
 
-  const report = { system: systemName, created: 0, updated: 0, removed: 0, styles: { created: 0, updated: 0 }, missingFonts: [], collections: [] };
+  const report = { system: systemName, created: 0, updated: 0, removed: 0, styles: { created: 0, updated: 0 }, effects: { created: 0, updated: 0 }, darkMode: false, notes: [], missingFonts: [], collections: [] };
   const byPath = new Map(tokens.map((t) => [t.path, t]));
 
   // 1. Collections, matched by system id + layer.
@@ -181,7 +184,8 @@ async function importTokens(tree, fileName) {
     }
     for (const t of tokens) {
       const { layer: l, name } = split(t.path);
-      if (l !== layer || t.type === "typography") continue;
+      // Typography and shadows aren't variables in Figma: they become text and effect styles.
+      if (l !== layer || t.type === "typography" || t.type === "shadow") continue;
       const type = figmaType(t.type);
       let v = current.get(t.path);
       if (v && v.resolvedType !== type) {
@@ -223,18 +227,70 @@ async function importTokens(tree, fileName) {
     seen.add(target.path);
     return resolveValue(target, seen);
   };
-  for (const t of tokens) {
-    const v = vars.get(t.path);
-    if (!v) continue;
-    const modeId = collections[split(t.path).layer].modes[0].modeId;
-    if (isAlias(t.value) && vars.get(aliasPath(t.value))) {
-      v.setValueForMode(modeId, figma.variables.createVariableAlias(vars.get(aliasPath(t.value))));
-      continue;
+  const setValue = (t, v, modeId, value) => {
+    if (isAlias(value) && vars.get(aliasPath(value))) {
+      v.setValueForMode(modeId, figma.variables.createVariableAlias(vars.get(aliasPath(value))));
+      return;
     }
-    const raw = resolveValue(t);
+    const raw = resolveValue({ ...t, value });
     if (v.resolvedType === "COLOR") v.setValueForMode(modeId, hexToRgba(toHex(raw)));
     else if (v.resolvedType === "STRING") v.setValueForMode(modeId, t.type === "fontFamily" ? fontFamilyOf(raw) : String(raw));
     else v.setValueForMode(modeId, toNumber(raw));
+  };
+
+  // Dark mode: a second mode on the Semantic collection. Tokens without a dark value keep
+  // their light one; the Components collection follows through its aliases.
+  let darkModeId = null;
+  const semantic = collections.semantic;
+  if (semantic && tokens.some((t) => t.dark)) {
+    const found = semantic.modes.find((m) => m.name === "Dark");
+    if (found) darkModeId = found.modeId;
+    else {
+      try {
+        darkModeId = semantic.addMode("Dark");
+      } catch (e) {
+        report.notes.push("Dark mode needs more than one variable mode, which your Figma plan doesn't allow. Light values were imported.");
+      }
+    }
+    report.darkMode = Boolean(darkModeId);
+  }
+
+  for (const t of tokens) {
+    const v = vars.get(t.path);
+    if (!v) continue;
+    const col = collections[split(t.path).layer];
+    setValue(t, v, col.modes[0].modeId, t.value);
+    if (darkModeId && col === semantic) setValue(t, v, darkModeId, t.dark || t.value);
+  }
+
+  // Shadows → effect styles: the four roles, plus every step under Shadow/Steps.
+  const existingEffects = figma.getLocalEffectStylesAsync ? await figma.getLocalEffectStylesAsync() : [];
+  for (const t of tokens) {
+    if (t.type !== "shadow") continue;
+    const { layer, name } = split(t.path);
+    if (layer !== "primitive" && layer !== "semantic") continue;
+    const label = name.split("/").pop();
+    const title = layer === "semantic" ? `Shadow/${label[0].toUpperCase()}${label.slice(1)}` : `Shadow/Steps/${label.toUpperCase()}`;
+    const layers = resolveValue(t);
+    const effects = (Array.isArray(layers) ? layers : [layers]).map((l) => ({
+      type: "DROP_SHADOW",
+      color: hexToRgba(toHex(l.color)),
+      offset: { x: toNumber(l.offsetX), y: toNumber(l.offsetY) },
+      radius: toNumber(l.blur),
+      spread: toNumber(l.spread),
+      visible: true,
+      blendMode: "NORMAL",
+    }));
+    let style = existingEffects.find((s) => s.getPluginData(`${NS}.systemId`) === systemId && s.getPluginData(`${NS}.path`) === t.path);
+    if (!style) {
+      style = figma.createEffectStyle();
+      style.setPluginData(`${NS}.systemId`, systemId);
+      style.setPluginData(`${NS}.path`, t.path);
+      report.effects.created++;
+    } else report.effects.updated++;
+    style.name = `${systemName}/${title}`;
+    style.effects = effects;
+    style.description = `TokenCraft · var(--shadow-${label})`;
   }
 
   // 4. Text styles, bound to the font variables.

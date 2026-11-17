@@ -4,9 +4,9 @@
  * previous file instead of creating a new one.
  */
 
-import { buildTokens } from "./build";
+import { applyMode, buildTokens } from "./build";
 import { STATE_NAMES, RAMP_STEPS } from "./config";
-import { cssVarName, toCssVariables } from "./css";
+import { cssVarName, shadowCss, toCssVariables } from "./css";
 import { resolveTree, type ResolvedToken } from "./resolve";
 import { slugify, type DesignSystem } from "./system";
 import type { ColorValue, DimensionValue, TokenGroup } from "./types";
@@ -46,6 +46,7 @@ const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object
 
 /** One value in the older plain-string form. Aliases ("{a.b}") pass through untouched. */
 function toStringValue(v: unknown): unknown {
+  if (Array.isArray(v) && v.some(isObj)) return v.map(toStringValue); // shadow layers
   if (isObj(v) && typeof v.hex === "string") return v.hex;
   if (isObj(v) && typeof v.value === "number" && typeof v.unit === "string") return `${v.value}${v.unit}`;
   if (Array.isArray(v)) return v[0]; // font stacks: plugins expect one family
@@ -119,6 +120,7 @@ const GROUPS: Array<[string, RegExp]> = [
   ["Radius", /\.radius\./],
   ["Font", /^primitive\.font\./],
   ["Text styles", /^semantic\.typography\./],
+  ["Shadows", /^(primitive|semantic)\.shadow\./],
   ["Components", /^component\./],
 ];
 
@@ -148,6 +150,23 @@ export function toCSS(system: DesignSystem): ExportFile {
   if (lines[lines.length - 1] === "") lines.pop();
   lines.push("}", "");
 
+  // Dark mode: only the values that change. Follows the OS setting unless the page opts out
+  // with class="light", and can be forced with class="dark" (or data-theme="dark").
+  const darkVars = darkOverrides(system);
+  const block = (indent: string) => Object.entries(darkVars).map(([k, v]) => `${indent}${k}: ${v};`);
+  lines.push(
+    "/* Dark mode */",
+    "@media (prefers-color-scheme: dark) {",
+    "  :root:not(.light):not([data-theme=\"light\"]) {",
+    ...block("    "),
+    "  }",
+    "}",
+    ".dark, [data-theme=\"dark\"] {",
+    ...block("  "),
+    "}",
+    "",
+  );
+
   // Utility classes so text styles can be applied in one go.
   for (const t of tokens.filter((x) => x.type === "typography")) {
     const n = cssVarName(t.path);
@@ -168,6 +187,14 @@ export function toCSS(system: DesignSystem): ExportFile {
   }
 
   return { format: "css", filename: `${slugify(system.name)}.css`, mime: "text/css", content: `${lines.join("\n")}\n` };
+}
+
+/** CSS variables whose value differs in dark mode (semantic colours and what aliases them). */
+export function darkOverrides(system: DesignSystem): Record<string, string> {
+  const tree = buildTokens(system.config);
+  const light = toCssVariables(resolveTree(tree));
+  const dark = toCssVariables(resolveTree(applyMode(tree, "dark")));
+  return Object.fromEntries(Object.entries(dark).filter(([k, v]) => light[k] !== v));
 }
 
 /* ── Tailwind v4 ─────────────────────────────────────────────────── */
@@ -228,6 +255,11 @@ export function toTailwind(system: DesignSystem): ExportFile {
   );
   for (const [k, w] of Object.entries(config.typography.weights)) out.push(`  --font-weight-${k}: ${w};`);
 
+  out.push("", "  /* Shadows: shadow-sm, shadow-card… */");
+  for (const t of r.values()) {
+    if (t.type === "shadow" && /^(primitive|semantic)\.shadow\./.test(t.path)) out.push(`  --shadow-${t.path.split(".").pop()}: ${shadowCss(t.value)};`);
+  }
+
   out.push("", "  /* Text styles: text-h1 sets size, line-height, tracking and weight together */");
   for (const t of r.values()) {
     if (t.type !== "typography") continue;
@@ -241,6 +273,18 @@ export function toTailwind(system: DesignSystem): ExportFile {
     );
   }
   out.push("}", "");
+
+  // Dark mode: `dark:` follows the .dark class; the role colours flip underneath it.
+  const darkRoles = Object.entries(darkOverrides(system)).filter(([k]) => r.has(`semantic.color.${k.slice("--color-".length)}`));
+  out.push(
+    "@custom-variant dark (&:where(.dark, .dark *));",
+    "",
+    "/* Dark mode: role colours flip, so bg-background, text-foreground… just work */",
+    ".dark {",
+    ...darkRoles.map(([k, v]) => `  ${k}: ${v};`),
+    "}",
+    "",
+  );
 
   return { format: "tailwind", filename: `${slugify(system.name)}.tailwind.css`, mime: "text/css", content: `${out.join("\n")}\n` };
 }

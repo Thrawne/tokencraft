@@ -60,17 +60,18 @@ export function FigmaPanel({ system }: { system: DesignSystem }) {
         } as CSSProperties,
       };
     });
-  const variables = [...resolved.values()].filter((t) => t.type !== "typography").length;
+  const variables = [...resolved.values()].filter((t) => t.type !== "typography" && t.type !== "shadow").length;
+  const shadows = [...resolved.values()].filter((t) => t.type === "shadow" && !t.path.startsWith("component.")).length;
 
   return (
     <div className="flex min-h-0 min-w-0 flex-col overflow-y-auto">
       <div className="flex flex-col gap-5 p-5">
         <div className="flex items-start justify-between gap-4">
           <div className="flex flex-col gap-1">
-            <h3 className="text-ui text-ink">Variables and text styles, ready to use</h3>
+            <h3 className="text-ui text-ink">Variables, text and shadow styles, ready to use</h3>
             <p className="text-help text-ink/64">
-              The TokenCraft plugin creates {variables} variables in three collections and {styles.length} text styles you can apply straight away. Styles are bound to
-              the font variables, and importing again updates everything in place.
+              The TokenCraft plugin creates {variables} variables in three collections (Semantic gets Light and Dark modes), {styles.length} text styles and{" "}
+              {shadows} shadow styles you can apply straight away. Text styles are bound to the font variables, and importing again updates everything in place.
             </p>
           </div>
           <button

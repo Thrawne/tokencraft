@@ -7,6 +7,7 @@ import {
   generateNeutralRamp,
   generateRamp,
   bestForeground,
+  fixAllContrast,
   nearestPassingColor,
   type RampStep,
   type StateName,
@@ -291,17 +292,94 @@ function StateTabs({ value, onChange }: { value: StateName; onChange: (s: StateN
   );
 }
 
+/**
+ * WCAG checks for light and the generated dark mode, with one button that fixes every
+ * failing accent/state pair (nearest passing colour, same as each field's fix icon).
+ */
+function ContrastField() {
+  const { contrast, darkContrast } = useSystem();
+  const dark = useBuilder((s) => s.dark);
+  const update = useBuilder((s) => s.update);
+  // Follows the canvas Dark Mode toggle until you pick a tab here.
+  const [picked, setMode] = useState<"light" | "dark" | null>(null);
+  const mode = picked ?? (dark ? "dark" : "light");
+  const list = mode === "dark" ? darkContrast : contrast;
+  const failing = (l: typeof contrast) => l.filter((c) => !c.passes);
+  const config = useBuilder((s) => s.config);
+  // A few builds per fix search; recomputed only when the config changes.
+  const fixable = useMemo(() => fixAllContrast(config).changes.length, [config]);
+  const [fixed, setFixed] = useState<string | null>(null);
+
+  const fixAll = () => {
+    const { config, changes } = fixAllContrast(useBuilder.getState().config);
+    if (!changes.length) return;
+    update((d) => {
+      d.color.accent = config.color.accent;
+      d.color.states = config.color.states;
+    });
+    setFixed(changes.map((c) => (c.role === "accent" ? "accent" : STATE_LABEL[c.role].toLowerCase())).join(", "));
+    setTimeout(() => setFixed(null), 3000);
+  };
+
+  const count = (l: typeof contrast) => failing(l).length;
+  return (
+    <Field
+      label="Contrast"
+      help="WCAG checks on the colour pairs your UI renders, in light and in the generated dark mode."
+      aside={
+        fixable > 0 ? (
+          <button onClick={fixAll} className="tc-press flex h-7 items-center gap-1.5 rounded-[8px] px-2 text-[12px] text-warn hover:bg-warn/10" title="Nudge each failing accent/state colour to the closest one that passes AA">
+            <Refresh size={14} /> Fix all
+          </button>
+        ) : (
+          <span className={`text-[12px] ${count(contrast) + count(darkContrast) ? "text-warn" : "text-pass"}`}>
+            {count(contrast) + count(darkContrast) ? `${count(contrast) + count(darkContrast)} below AA` : "All pass"}
+          </span>
+        )
+      }
+    >
+      <div role="tablist" aria-label="Contrast mode" className="flex self-start rounded-[10px] bg-g-50 p-0.5">
+        {(["light", "dark"] as const).map((m) => (
+          <button
+            key={m}
+            role="tab"
+            aria-selected={mode === m}
+            onClick={() => setMode(m)}
+            className={`tc-press flex h-7 items-center gap-1.5 rounded-[8px] px-2.5 text-[12px] ${mode === m ? "bg-white text-g-900 shadow-btn" : "text-g-500 hover:text-g-900"}`}
+          >
+            {m === "light" ? "Light" : "Dark"}
+            {count(m === "dark" ? darkContrast : contrast) > 0 && (
+              <span className="rounded-full bg-warn/15 px-1.5 text-[11px] tabular-nums text-warn">{count(m === "dark" ? darkContrast : contrast)}</span>
+            )}
+          </button>
+        ))}
+      </div>
+      {fixed && <p className="text-[12px] text-pass">Fixed {fixed}. Undo with ⌘Z.</p>}
+      <ul className="flex flex-col gap-1">
+        {list.map((c) => (
+          <li key={`${c.foreground}/${c.background}`} className="flex items-center justify-between text-[12px] leading-5">
+            <span className="font-mono text-g-600">
+              {c.foreground} <span className="font-sans text-g-400">on</span> {c.background}
+            </span>
+            <span className={`tabular-nums ${c.passes ? "text-g-400" : "text-warn"}`}>
+              {c.ratio.toFixed(2)} · {c.level}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Field>
+  );
+}
+
 export function ColorPanel() {
   const color = useBuilder((s) => s.config.color);
   const update = useBuilder((s) => s.update);
-  const { contrast } = useSystem();
   const [state, setState] = useState<StateName>("destructive");
 
   const accent = useMemo(() => generateRamp(color.accent), [color.accent]);
   const neutralRamp = useMemo(() => generateNeutralRamp(color.accent, color.neutralTint), [color.accent, color.neutralTint]);
   const stateRamp = useMemo(() => generateRamp(color.states[state]), [color.states, state]);
   const hasOverrides = (p: string) => Object.keys(color.overrides).some((k) => k.startsWith(`${p}.`));
-  const failing = contrast.filter((c) => !c.passes);
 
   return (
     <>
@@ -365,24 +443,7 @@ export function ColorPanel() {
         <ScaleChips name={state} family={colorFamilyName(color.states[state])} ramp={stateRamp.ramp} anchor={stateRamp.anchor} />
       </Field>
 
-      <Field
-        label="Contrast"
-        help="WCAG checks on the colour pairs your UI renders."
-        aside={<span className={`text-[12px] ${failing.length ? "text-warn" : "text-pass"}`}>{failing.length ? `${failing.length} below AA` : "All pass"}</span>}
-      >
-        <ul className="flex flex-col gap-1">
-          {contrast.map((c) => (
-            <li key={`${c.foreground}/${c.background}`} className="flex items-center justify-between text-[12px] leading-5">
-              <span className="font-mono text-g-600">
-                {c.foreground} <span className="font-sans text-g-400">on</span> {c.background}
-              </span>
-              <span className={`tabular-nums ${c.passes ? "text-g-400" : "text-warn"}`}>
-                {c.ratio.toFixed(2)} · {c.level}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </Field>
+      <ContrastField />
     </>
   );
 }

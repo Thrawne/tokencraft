@@ -109,6 +109,14 @@ export function iconLibrary(config: SystemConfig) {
   return ICON_LIBRARIES.find((l) => l.id === id) ?? ICON_LIBRARIES[0];
 }
 
+/** Shadow strength. "flat" keeps the tokens but makes them invisible ("none" in CSS). */
+export type ShadowStyle = "flat" | "subtle" | "soft" | "bold";
+export const SHADOW_STYLES: readonly ShadowStyle[] = ["flat", "subtle", "soft", "bold"];
+
+export interface ShadowConfig {
+  style: ShadowStyle;
+}
+
 export interface SystemConfig {
   spacing: SpacingConfig;
   radius: RadiusConfig;
@@ -116,6 +124,8 @@ export interface SystemConfig {
   typography: TypographyConfig;
   /** Optional so systems saved before icons existed still load (they get Lucide). */
   icons?: IconConfig;
+  /** Optional so older systems load; they get "soft". */
+  shadow?: ShadowConfig;
 }
 
 export const SPACING_PRESETS = {
@@ -171,5 +181,6 @@ export function defaultConfig(): SystemConfig {
       localFonts: [],
     },
     icons: { library: "lucide" },
+    shadow: { style: "soft" },
   };
 }

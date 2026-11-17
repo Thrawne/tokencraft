@@ -23,13 +23,15 @@ function record(s: { config: SystemConfig; past: SystemConfig[] }, merge: boolea
   return { past: merged ? s.past : [...s.past, s.config].slice(-HISTORY_LIMIT), future: [] as SystemConfig[] };
 }
 
-export type Section = "color" | "spacing" | "radius" | "type" | "icons";
-export type CanvasView = "marketing" | "dashboard" | "components" | "blog" | "details";
+export type Section = "color" | "spacing" | "radius" | "shadows" | "type" | "icons";
+export type CanvasView = "marketing" | "dashboard" | "components" | "blog";
 export type SaveState = "saved" | "saving" | "error";
 
 interface BuilderState {
   /** The open system; null while on the library page. */
   system: DesignSystem | null;
+  /** A shared snapshot opened from a link: viewable, never saved. */
+  readOnly: boolean;
   config: SystemConfig;
   saveState: SaveState;
   section: Section;
@@ -41,10 +43,12 @@ interface BuilderState {
   future: SystemConfig[];
   /** Inspect mode: hovering the canvas shows each element's tokens. */
   inspect: boolean;
+  /** Canvas preview in the generated dark mode. */
+  dark: boolean;
   /** A text style the Type panel should open and scroll to (set by the inspector). */
   focusStyle: string | null;
 
-  open: (system: DesignSystem) => void;
+  open: (system: DesignSystem, opts?: { readOnly?: boolean }) => void;
   close: () => void;
   rename: (name: string) => void;
   setSaveState: (s: SaveState) => void;
@@ -54,6 +58,7 @@ interface BuilderState {
   toggleLock: (key: LockKey) => void;
   randomize: () => void;
   toggleInspect: () => void;
+  toggleDark: () => void;
   focusTextStyle: (name: string | null) => void;
   undo: () => void;
   redo: () => void;
@@ -63,6 +68,7 @@ interface BuilderState {
 
 export const useBuilder = create<BuilderState>((set) => ({
   system: null,
+  readOnly: false,
   config: defaultConfig(),
   saveState: "saved",
   section: "color",
@@ -72,13 +78,14 @@ export const useBuilder = create<BuilderState>((set) => ({
   past: [],
   future: [],
   inspect: false,
+  dark: false,
   focusStyle: null,
 
-  open: (system) => {
+  open: (system, opts) => {
     lastEditAt = 0;
-    set({ system, config: structuredClone(system.config), saveState: "saved", past: [], future: [] });
+    set({ system, readOnly: !!opts?.readOnly, config: structuredClone(system.config), saveState: "saved", past: [], future: [] });
   },
-  close: () => set({ system: null, past: [], future: [] }),
+  close: () => set({ system: null, readOnly: false, past: [], future: [] }),
   rename: (name) =>
     set((s) =>
       s.system && name.trim() && name !== s.system.name
@@ -93,6 +100,7 @@ export const useBuilder = create<BuilderState>((set) => ({
     set((s) => ({ locks: s.locks.includes(key) ? s.locks.filter((k) => k !== key) : [...s.locks, key] })),
   randomize: () => set((s) => ({ ...record(s, false), config: randomizeConfig(s.config, s.locks, Math.random) })),
   toggleInspect: () => set((s) => ({ inspect: !s.inspect })),
+  toggleDark: () => set((s) => ({ dark: !s.dark })),
   focusTextStyle: (name) => set(name ? { focusStyle: name, section: "type", panelOpen: true } : { focusStyle: null }),
   undo: () =>
     set((s) => {

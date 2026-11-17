@@ -3,6 +3,7 @@
 import {
   RAMP_STEPS,
   STATE_NAMES,
+  applyMode,
   buildTokens,
   contrastReport,
   resolveTree,
@@ -19,7 +20,27 @@ export interface SystemView {
   resolved: Map<string, ResolvedToken>;
   vars: Record<string, string>;
   contrast: ContrastCheck[];
+  /** The generated dark mode: its CSS variables and contrast checks. */
+  darkVars: Record<string, string>;
+  darkContrast: ContrastCheck[];
   fonts: string[];
+}
+
+/**
+ * Preview only: templates also reference raw scale steps (skeleton bars on neutral-100,
+ * tints on accent-50…). In dark preview, flip each scale (50↔900, 100↔800…) so those read
+ * as dark surfaces too. Exports never do this: scales don't change between modes.
+ */
+export function flipScalesForDark(vars: Record<string, string>): Record<string, string> {
+  const out = { ...vars };
+  for (const name of ["accent", "neutral", ...STATE_NAMES]) {
+    RAMP_STEPS.forEach((step, i) => {
+      const mirror = RAMP_STEPS[RAMP_STEPS.length - 1 - i]!;
+      const v = vars[`--color-${name}-${mirror}`];
+      if (v) out[`--color-${name}-${step}`] = v;
+    });
+  }
+  return out;
 }
 
 /**
@@ -51,11 +72,15 @@ export function useSystem(): SystemView {
   const last = useRef<SystemView | null>(null);
   return useMemo(() => {
     try {
-      const resolved = resolveTree(buildTokens(config));
+      const tree = buildTokens(config);
+      const resolved = resolveTree(tree);
+      const darkResolved = resolveTree(applyMode(tree, "dark"));
       last.current = {
         resolved,
         vars: withRemovedStepsFilled(toCssVariables(resolved)),
         contrast: contrastReport(resolved),
+        darkVars: withRemovedStepsFilled(toCssVariables(darkResolved)),
+        darkContrast: contrastReport(darkResolved),
         fonts: usedFontFamilies(resolved),
       };
     } catch (err) {

@@ -13,3 +13,8 @@ export * from "./pairings";
 export * from "./export";
 export * from "./claude";
 export * from "./presets";
+export * from "./shadow";
+export * from "./icons";
+export * from "./share";
+export * from "./guidelines";
+export * from "./extract";

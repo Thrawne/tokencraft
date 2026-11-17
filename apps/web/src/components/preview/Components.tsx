@@ -25,7 +25,7 @@ function Card({ title, desc, children, style, bleed }: { title?: string; desc?: 
     <section
       style={{
         background: v("color-background"),
-        border: `1px solid ${v("card-border")}`,
+        border: `1px solid ${v("card-border")}`, boxShadow: v("card-shadow"),
         borderRadius: v("radius-lg"),
         padding: `${v("card-padding")} 0`,
         display: "flex",
@@ -475,7 +475,7 @@ function MiniCalendar() {
     setRange(([a, b]) => (d < a || b !== a ? [d, d] : [a, d]));
   };
   return (
-    <section style={{ width: 250, flexShrink: 0, background: v("color-background"), border: `1px solid ${v("card-border")}`, borderRadius: v("radius-lg"), padding: v("spacing-lg"), display: "flex", flexDirection: "column", gap: v("spacing-md") }}>
+    <section style={{ width: 250, flexShrink: 0, background: v("color-background"), border: `1px solid ${v("card-border")}`, boxShadow: v("card-shadow"), borderRadius: v("radius-lg"), padding: v("spacing-lg"), display: "flex", flexDirection: "column", gap: v("spacing-md") }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <SysIcon name="chevron-left" style={ico(16, v("color-foreground"))} />
         <span style={{ ...text("body-sm"), whiteSpace: "nowrap", fontWeight: medium, color: v("color-foreground") }}>June 2025</span>
@@ -522,7 +522,7 @@ function MoveGoal() {
   const bars = [100, 74, 49, 74, 49, 69, 46, 59, 74, 49, 69, 46, 87];
   const round: CSSProperties = { width: 28, height: 28, padding: 0, borderRadius: v("radius-full") };
   return (
-    <section style={{ flex: 1, minWidth: 0, background: v("color-background"), border: `1px solid ${v("card-border")}`, borderRadius: v("radius-lg"), padding: v("card-padding"), display: "flex", flexDirection: "column", gap: v("spacing-md") }}>
+    <section style={{ flex: 1, minWidth: 0, background: v("color-background"), border: `1px solid ${v("card-border")}`, boxShadow: v("card-shadow"), borderRadius: v("radius-lg"), padding: v("card-padding"), display: "flex", flexDirection: "column", gap: v("spacing-md") }}>
       <div style={{ display: "flex", flexDirection: "column", gap: v("spacing-xs") }}>
         <h3 style={{ ...text("body-md"), fontWeight: semibold, color: v("color-foreground") }}>Move Goal</h3>
         <p style={{ ...text("body-sm"), ...muted }}>Set your daily activity goal.</p>

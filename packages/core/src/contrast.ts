@@ -1,5 +1,5 @@
 import { clampChroma, formatHex, oklch, parse } from "culori";
-import { buildTokens } from "./build";
+import { applyMode, buildTokens, type ColorMode } from "./build";
 import { contrast, contrastLevel, type ContrastLevel } from "./color";
 import { STATE_NAMES, type StateName, type SystemConfig } from "./config";
 import { resolveTree, type ResolvedToken } from "./resolve";
@@ -39,6 +39,30 @@ export function contrastReport(resolved: Map<string, ResolvedToken>): ContrastCh
     const ratio = Math.round(contrast(a, b) * 100) / 100;
     return [{ foreground: fg, background: bg, ratio, level: contrastLevel(ratio), required, passes: ratio >= required }];
   });
+}
+
+/** The contrast report for a config in a colour mode (dark uses the generated dark values). */
+export function contrastFor(config: SystemConfig, mode: ColorMode = "light"): ContrastCheck[] {
+  return contrastReport(resolveTree(applyMode(buildTokens(config), mode)));
+}
+
+/**
+ * "Fix all": applies the nearest passing colour to every accent/state whose text pair fails.
+ * Returns the new config and what changed. Pairs built only from neutrals aren't touched.
+ */
+export function fixAllContrast(config: SystemConfig): { config: SystemConfig; changes: Array<{ role: "accent" | StateName; from: string; to: string }> } {
+  let next = structuredClone(config);
+  const changes: Array<{ role: "accent" | StateName; from: string; to: string }> = [];
+  for (const role of ["accent", ...STATE_NAMES] as const) {
+    const to = nearestPassingColor(next, role);
+    if (!to) continue;
+    const from = role === "accent" ? next.color.accent : next.color.states[role];
+    next = structuredClone(next);
+    if (role === "accent") next.color.accent = to;
+    else next.color.states[role] = to;
+    changes.push({ role, from, to });
+  }
+  return { config: next, changes };
 }
 
 /**

@@ -24,8 +24,17 @@ function familyCss(v: unknown): string {
     .join(", ");
 }
 
+/** "0px 4px 8px -2px #0f172a14, …", or "none" when every layer is fully transparent. */
+export function shadowCss(layers: unknown): string {
+  const list = (Array.isArray(layers) ? layers : [layers]) as Array<Record<string, unknown>>;
+  if (list.every((l) => isColor(l.color) && (l.color.alpha ?? 1) === 0)) return "none";
+  const d = (x: unknown) => (isDimension(x) ? `${x.value}${x.unit}` : String(x));
+  return list.map((l) => `${d(l.offsetX)} ${d(l.offsetY)} ${d(l.blur)} ${d(l.spread)} ${isColor(l.color) ? l.color.hex : String(l.color)}`).join(", ");
+}
+
 export function cssValue(token: ResolvedToken): string {
   const v = token.value;
+  if (token.type === "shadow") return shadowCss(v);
   if (isColor(v)) return v.hex;
   if (isDimension(v)) return `${v.value}${v.unit}`;
   if (token.type === "fontFamily") return familyCss(v);

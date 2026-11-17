@@ -10,6 +10,7 @@ export type TokenType =
   | "fontWeight"
   | "number"
   | "typography"
+  | "shadow"
   | "string";
 
 /** An alias reference such as "{primitive.spacing.8}". */
@@ -19,7 +20,19 @@ export interface ColorValue {
   colorSpace: "srgb";
   /** r, g, b in 0–1 */
   components: [number, number, number];
+  /** 0–1; omitted when opaque. */
+  alpha?: number;
+  /** #rrggbb, or #rrggbbaa when translucent. */
   hex: string;
+}
+
+/** One shadow layer (DTCG shadow). A shadow token's value is a list of layers. */
+export interface ShadowLayer {
+  color: ColorValue | Alias;
+  offsetX: DimensionValue;
+  offsetY: DimensionValue;
+  blur: DimensionValue;
+  spread: DimensionValue;
 }
 
 export interface DimensionValue {
@@ -42,6 +55,7 @@ export type TokenValue =
   | ColorValue
   | DimensionValue
   | TypographyValue
+  | ShadowLayer[]
   | string
   | string[]
   | number

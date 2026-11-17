@@ -1,16 +1,18 @@
 "use client";
 
 import { LOCK_KEYS } from "@tokencraft/core";
-import { Redo2, Undo2 } from "lucide-react";
+import { Link2, Redo2, Undo2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useBuilder, type Section } from "@/lib/store";
 import { useAutosave } from "@/lib/use-autosave";
 import { useGoogleFonts, useSystem } from "@/lib/use-system";
 import { Canvas } from "./Canvas";
 import { ExportDialog } from "./ExportDialog";
+import { ShareDialog } from "./ShareDialog";
 import { ChevronsUpDown, CloudCheck, Dices, Download2, Lock2, LogoMark, SidebarLeft } from "./icons";
 import { ColorPanel } from "./panels/ColorPanel";
 import { RadiusPanel } from "./panels/RadiusPanel";
+import { ShadowsPanel } from "./panels/ShadowsPanel";
 import { SpacingPanel } from "./panels/SpacingPanel";
 import { IconsPanel } from "./panels/IconsPanel";
 import { TypePanel } from "./panels/TypePanel";
@@ -21,7 +23,8 @@ const SECTIONS: Array<{ id: Section; label: string }> = [
   { id: "color", label: "Colour" },
   { id: "spacing", label: "Spacing" },
   { id: "radius", label: "Radius" },
-  { id: "type", label: "Typography" },
+  { id: "shadows", label: "Shadows" },
+  { id: "type", label: "Type" },
   { id: "icons", label: "Icons" },
 ];
 
@@ -187,7 +190,7 @@ function SectionSwitcher() {
               role="radio"
               aria-checked={s.id === section}
               onClick={() => pick(s.id)}
-              className={`tc-press whitespace-nowrap rounded-[10px] px-3 py-1.5 text-[14px] leading-5 tracking-[-0.01em] ${
+              className={`tc-press whitespace-nowrap rounded-[10px] px-2 py-1.5 text-[14px] leading-5 tracking-[-0.01em] ${
                 s.id === section ? "bg-white text-[#171717] shadow-btn" : "text-g-500 hover:text-[#171717]"
               }`}
             >
@@ -216,6 +219,8 @@ export function Builder() {
   const [exporting, setExporting] = useState(false);
   // Stable, so the dialog doesn't refocus its close button on every re-render.
   const closeExport = useCallback(() => setExporting(false), []);
+  const [sharing, setSharing] = useState(false);
+  const closeShare = useCallback(() => setSharing(false), []);
 
   return (
     <div className="flex h-full flex-col bg-white">
@@ -240,6 +245,12 @@ export function Builder() {
         <span className="flex items-center gap-2">
           <History />
           <Randomize />
+          <button
+            onClick={() => setSharing(true)}
+            className="tc-press flex h-8 items-center gap-[5px] whitespace-nowrap rounded-[10px] border border-g-150 bg-field px-2.5 text-[14px] tracking-[-0.01em] text-[#171717] hover:bg-g-25"
+          >
+            <Link2 size={16} /> Share
+          </button>
           <button onClick={() => setExporting(true)} className="tc-press flex h-8 items-center gap-2 whitespace-nowrap rounded-[12px] bg-[#171717] px-3 text-[14px] tracking-[-0.008em] text-[#fdfdfd]">
             <Download2 size={16} /> Export
           </button>
@@ -256,6 +267,7 @@ export function Builder() {
               {section === "color" && <ColorPanel />}
               {section === "spacing" && <SpacingPanel />}
               {section === "radius" && <RadiusPanel />}
+              {section === "shadows" && <ShadowsPanel />}
               {section === "type" && <TypePanel />}
               {section === "icons" && <IconsPanel />}
             </div>
@@ -267,6 +279,7 @@ export function Builder() {
         </main>
       </div>
       {exporting && <ExportDialog onClose={closeExport} />}
+      {sharing && <ShareDialog onClose={closeShare} />}
     </div>
   );
 }

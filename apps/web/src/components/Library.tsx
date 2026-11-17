@@ -1,12 +1,13 @@
 "use client";
 
 import { duplicateSystem, slugify, generateNeutralRamp, generateRamp, STARTER_PRESETS, type DesignSystem, type SystemConfig } from "@tokencraft/core";
-import { Copy, FilePlus2, ListChecks, MoreHorizontal, Pencil, Plus, Trash2, X } from "lucide-react";
+import { Copy, FilePlus2, ListChecks, ScanSearch, MoreHorizontal, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { mirrorSystem, unmirrorSystem } from "@/lib/claude-folder";
 import { deleteSystem, listSystems, putSystem } from "@/lib/db";
 import { startSystem } from "@/lib/new-system";
 import { useGoogleFonts } from "@/lib/use-system";
+import { ExtractDialog } from "./ExtractDialog";
 import { Logo } from "./Logo";
 
 function sessionStorageGet(key: string): string | null {
@@ -134,12 +135,14 @@ function ConfirmDelete({ system, onCancel, onConfirm }: { system: DesignSystem; 
 /** "New system": guided setup, a blank system, or a starter preset. */
 function NewSystemDialog({ count, onGuided, onClose }: { count: number; onGuided: () => void; onClose: () => void }) {
   const [busy, setBusy] = useState(false);
+  const [extracting, setExtracting] = useState(false);
   useGoogleFonts(STARTER_PRESETS.map((p) => p.config.typography.headingFamily));
   useEffect(() => {
+    if (extracting) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [onClose, extracting]);
   const start = (name: string, config?: SystemConfig) => {
     if (busy) return;
     setBusy(true);
@@ -147,6 +150,7 @@ function NewSystemDialog({ count, onGuided, onClose }: { count: number; onGuided
   };
   const untitled = count === 0 ? "My first system" : `Untitled system ${count + 1}`;
   const big = "tc-press flex items-center gap-3 rounded-control bg-paper p-3 text-left shadow-ring hover:bg-ink/[0.02]";
+  if (extracting) return <ExtractDialog onBack={() => setExtracting(false)} onClose={onClose} />;
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-ink/20 p-6" onClick={onClose}>
       <div
@@ -159,25 +163,32 @@ function NewSystemDialog({ count, onGuided, onClose }: { count: number; onGuided
         <div className="flex items-start justify-between gap-4">
           <div className="flex flex-col gap-1">
             <h2 id="new-title" className="text-label">Start a new system</h2>
-            <p className="text-help text-ink/64">Answer a few questions, start blank, or begin from a mood.</p>
+            <p className="text-help text-ink/64">Answer a few questions, start blank, bring in an existing brand, or begin from a mood.</p>
           </div>
           <button aria-label="Close" onClick={onClose} className="tc-press -mr-1 -mt-1 flex size-8 items-center justify-center rounded-chip text-ink/50 hover:bg-ink/[0.05] hover:text-ink">
             <X size={16} />
           </button>
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-3 gap-3">
           <button className={big} onClick={onGuided}>
             <span className="flex size-9 shrink-0 items-center justify-center rounded-[8px] bg-ink text-paper"><ListChecks size={18} /></span>
             <span className="flex min-w-0 flex-col">
               <span className="text-ui">Guided setup</span>
-              <span className="truncate text-help text-ink/50">Six quick questions, live preview</span>
+              <span className="truncate text-help text-ink/50">Six quick questions</span>
             </span>
           </button>
           <button className={big} onClick={() => start(untitled)}>
             <span className="flex size-9 shrink-0 items-center justify-center rounded-[8px] bg-ink/[0.05]"><FilePlus2 size={18} /></span>
             <span className="flex min-w-0 flex-col">
               <span className="text-ui">Blank system</span>
-              <span className="truncate text-help text-ink/50">Sensible defaults, tweak everything</span>
+              <span className="truncate text-help text-ink/50">Sensible defaults</span>
+            </span>
+          </button>
+          <button className={big} onClick={() => setExtracting(true)}>
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-[8px] bg-ink/[0.05]"><ScanSearch size={18} /></span>
+            <span className="flex min-w-0 flex-col">
+              <span className="text-ui">From a website or image</span>
+              <span className="truncate text-help text-ink/50">Read an existing brand</span>
             </span>
           </button>
         </div>

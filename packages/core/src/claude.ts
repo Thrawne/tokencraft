@@ -6,8 +6,9 @@
 
 import { buildTokens } from "./build";
 import { STATE_NAMES, iconLibrary } from "./config";
-import { cssVarName } from "./css";
-import { toCSS, toDTCG, toTailwind } from "./export";
+import { cssVarName, toCssVariables } from "./css";
+import { darkOverrides, toCSS, toDTCG, toTailwind } from "./export";
+import { SHADOW_ROLES } from "./shadow";
 import { resolveTree, type ResolvedToken } from "./resolve";
 import { slugify, type DesignSystem } from "./system";
 import type { ColorValue, DimensionValue } from "./types";
@@ -28,7 +29,7 @@ export interface ClaudeFile {
   tailwind: string;
 }
 
-const ROLE_USAGE: Record<string, string> = {
+export const ROLE_USAGE: Record<string, string> = {
   background: "page background",
   surface: "sidebars, table headers, raised panels",
   foreground: "titles, body text, icons",
@@ -109,6 +110,23 @@ export function toUsageGuide(system: DesignSystem): string {
   lines.push("", "## Radius", "", "| Token | Value | Use for |", "|---|---|---|");
   const radiusUse: Record<string, string> = { sm: "chips, tooltips, checkboxes", md: "fields, buttons, cards", lg: "modals, large surfaces", full: "pills, badges, avatars" };
   for (const k of ["sm", "md", "lg", "full"]) lines.push(`| radius-${k} | ${px(r.get(`primitive.radius.${k}`))}px | ${radiusUse[k]} |`);
+
+  lines.push("", "## Shadows", "", `Style: ${config.shadow?.style ?? "soft"}. Use the role, not the step.`, "", "| Role | Step | CSS variable |", "|---|---|---|");
+  for (const [role, step] of Object.entries(SHADOW_ROLES)) lines.push(`| ${role} | ${step} | \`var(--shadow-${role})\` |`);
+
+  const darkVars = darkOverrides(system);
+  lines.push(
+    "",
+    "## Dark mode",
+    "",
+    "Generated from the same scales. Only semantic colours change (scales never do), so build with role colours (`--color-background`, `--color-foreground`, `--color-border`…) and dark mode works for free.",
+    "Turn it on with `class=\"dark\"` (or `data-theme=\"dark\"`) on `<html>`; the CSS export also follows `prefers-color-scheme` unless the page sets `class=\"light\"`.",
+    "",
+    "| Variable | Light | Dark |",
+    "|---|---|---|",
+  );
+  const lightVars = toCssVariables(r);
+  for (const [k, v] of Object.entries(darkVars).filter(([k]) => k.startsWith("--color-"))) lines.push(`| \`${k}\` | ${lightVars[k]} | ${v} |`);
 
   const icons = iconLibrary(config);
   lines.push(

@@ -9,7 +9,7 @@ import {
 import { pickPairing } from "./pairings";
 
 /** Parts of a system the user can lock before hitting Randomize. */
-export const LOCK_KEYS = ["accent", "states", "neutral", "spacing", "radius", "headingFont", "bodyFont", "typeScale", "icons"] as const;
+export const LOCK_KEYS = ["accent", "states", "neutral", "spacing", "radius", "headingFont", "bodyFont", "typeScale", "icons", "shadows"] as const;
 export type LockKey = (typeof LOCK_KEYS)[number];
 
 /** Deterministic PRNG so a seed reproduces the same system. */
@@ -80,5 +80,6 @@ export function randomizeConfig(
     (f) => f === next.typography.headingFamily || f === next.typography.bodyFamily,
   );
   if (!locked.has("icons")) next.icons = { library: pick(rand, ICON_LIBRARIES).id };
+  if (!locked.has("shadows")) next.shadow = { style: pick(rand, ["subtle", "soft", "bold"] as const) };
   return next;
 }

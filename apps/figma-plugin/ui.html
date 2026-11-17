@@ -117,8 +117,11 @@
     $("result").className = "msg ok";
     $("result").innerHTML = "";
     const head = document.createElement("div");
-    head.textContent = `Imported ${r.system}: ${r.created} new, ${r.updated} updated, ${r.removed} removed variables · ${r.styles.created + r.styles.updated} text styles.`;
+    head.textContent = `Imported ${r.system}: ${r.created} new, ${r.updated} updated, ${r.removed} removed variables · ${r.styles.created + r.styles.updated} text styles · ${r.effects.created + r.effects.updated} shadow styles${r.darkMode ? " · Light and Dark modes" : ""}.`;
     $("result").append(head);
+    for (const note of r.notes || []) {
+      const n = document.createElement("div"); n.className = "msg warn"; n.textContent = note; $("result").append(n);
+    }
     if (r.missingFonts.length) {
       const w = document.createElement("div"); w.className = "msg warn";
       w.textContent = `Not installed in Figma, used Inter instead: ${r.missingFonts.join(", ")}. Install them (Google Fonts) and import again.`;

@@ -105,6 +105,7 @@ export function Card({ children, style, inset = true }: { children: ReactNode; s
         background: v("color-background"),
         border: `1px solid ${v("card-border")}`,
         borderRadius: v("card-radius"),
+        boxShadow: v("card-shadow"),
         padding: inset ? v("card-padding") : 0,
         display: "flex",
         flexDirection: "column",

@@ -24,7 +24,7 @@ function record(s: { config: SystemConfig; past: SystemConfig[] }, merge: boolea
 }
 
 export type Section = "color" | "spacing" | "radius" | "type" | "icons";
-export type CanvasView = "marketing" | "dashboard" | "components" | "details";
+export type CanvasView = "marketing" | "dashboard" | "components" | "blog" | "details";
 export type SaveState = "saved" | "saving" | "error";
 
 interface BuilderState {
@@ -39,6 +39,10 @@ interface BuilderState {
   /** Undo/redo history of configs for the open system (in memory; reset when a system opens). */
   past: SystemConfig[];
   future: SystemConfig[];
+  /** Inspect mode: hovering the canvas shows each element's tokens. */
+  inspect: boolean;
+  /** A text style the Type panel should open and scroll to (set by the inspector). */
+  focusStyle: string | null;
 
   open: (system: DesignSystem) => void;
   close: () => void;
@@ -49,6 +53,8 @@ interface BuilderState {
   togglePanel: () => void;
   toggleLock: (key: LockKey) => void;
   randomize: () => void;
+  toggleInspect: () => void;
+  focusTextStyle: (name: string | null) => void;
   undo: () => void;
   redo: () => void;
   /** Immutable update: the recipe receives a draft copy to mutate. */
@@ -65,6 +71,8 @@ export const useBuilder = create<BuilderState>((set) => ({
   locks: [],
   past: [],
   future: [],
+  inspect: false,
+  focusStyle: null,
 
   open: (system) => {
     lastEditAt = 0;
@@ -84,6 +92,8 @@ export const useBuilder = create<BuilderState>((set) => ({
   toggleLock: (key) =>
     set((s) => ({ locks: s.locks.includes(key) ? s.locks.filter((k) => k !== key) : [...s.locks, key] })),
   randomize: () => set((s) => ({ ...record(s, false), config: randomizeConfig(s.config, s.locks, Math.random) })),
+  toggleInspect: () => set((s) => ({ inspect: !s.inspect })),
+  focusTextStyle: (name) => set(name ? { focusStyle: name, section: "type", panelOpen: true } : { focusStyle: null }),
   undo: () =>
     set((s) => {
       if (!s.past.length) return {};

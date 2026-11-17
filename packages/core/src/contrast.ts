@@ -1,6 +1,8 @@
+import { clampChroma, formatHex, oklch, parse } from "culori";
+import { buildTokens } from "./build";
 import { contrast, contrastLevel, type ContrastLevel } from "./color";
-import { STATE_NAMES } from "./config";
-import type { ResolvedToken } from "./resolve";
+import { STATE_NAMES, type StateName, type SystemConfig } from "./config";
+import { resolveTree, type ResolvedToken } from "./resolve";
 import type { ColorValue } from "./types";
 
 export interface ContrastCheck {
@@ -37,4 +39,36 @@ export function contrastReport(resolved: Map<string, ResolvedToken>): ContrastCh
     const ratio = Math.round(contrast(a, b) * 100) / 100;
     return [{ foreground: fg, background: bg, ratio, level: contrastLevel(ratio), required, passes: ratio >= required }];
   });
+}
+
+/**
+ * "Fix to AA": the colour closest to `role`'s current one whose text pair
+ * (`<role>-foreground` on `<role>`) passes. Keeps hue and chroma and moves only
+ * lightness, one small OKLCH step at a time, checking the real built system each time,
+ * so overrides and the automatic foreground choice are taken into account.
+ * Returns null when the pair already passes or no lightness fixes it (e.g. a pinned override).
+ */
+export function nearestPassingColor(config: SystemConfig, role: "accent" | StateName): string | null {
+  const current = role === "accent" ? config.color.accent : config.color.states[role];
+  const passes = (hex: string) => {
+    const next = structuredClone(config);
+    if (role === "accent") next.color.accent = hex;
+    else next.color.states[role] = hex;
+    const check = contrastReport(resolveTree(buildTokens(next))).find((c) => c.foreground === `${role}-foreground` && c.background === role);
+    return check ? check.passes : true;
+  };
+  if (passes(current)) return null;
+  const base = oklch(parse(current)!)!;
+  const seen = new Set<string>([current.toLowerCase()]);
+  for (let d = 0.005; d <= 0.6; d += 0.005) {
+    for (const sign of [-1, 1]) {
+      const l = (base.l ?? 0.5) + sign * d;
+      if (l <= 0 || l >= 1) continue;
+      const hex = formatHex(clampChroma({ mode: "oklch", l, c: base.c ?? 0, h: base.h }, "oklch"));
+      if (seen.has(hex)) continue;
+      seen.add(hex);
+      if (passes(hex)) return hex;
+    }
+  }
+  return null;
 }

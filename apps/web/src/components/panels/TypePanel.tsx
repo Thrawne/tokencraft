@@ -15,7 +15,7 @@ import {
   type TextStyleOverride,
   type TypographyConfig,
 } from "@tokencraft/core";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useBuilder } from "@/lib/store";
 import { Field, GhostButton, LockToggle, MetricField, NumberInput, Segmented, ToggleRow } from "../ui";
 import { FontPicker } from "./FontPicker";
@@ -154,6 +154,19 @@ function StyleRow({
 }) {
   const update = useBuilder((s) => s.update);
   const [open, setOpen] = useState(false);
+  const [flash, setFlash] = useState(false);
+  const focus = useBuilder((s) => s.focusStyle);
+  const row = useRef<HTMLDivElement>(null);
+  // The canvas inspector asks for this style: open it, bring it into view, flash it once.
+  useEffect(() => {
+    if (focus !== name) return;
+    setOpen(true);
+    setFlash(true);
+    useBuilder.getState().focusTextStyle(null);
+    requestAnimationFrame(() => row.current?.scrollIntoView({ block: "center", behavior: "smooth" }));
+    const t = setTimeout(() => setFlash(false), 1200);
+    return () => clearTimeout(t);
+  }, [focus, name]);
   const o = override ?? {};
   const set = (patch: TextStyleOverride) =>
     update((d) => void (d.typography.overrides[name] = { ...d.typography.overrides[name], ...patch }));
@@ -166,7 +179,7 @@ function StyleRow({
   const lsShown = lsUnit === "%" ? round((metrics.letterSpacing / metrics.fontSize) * 100, 2) : metrics.letterSpacing;
 
   return (
-    <div className="rounded-[8px]">
+    <div ref={row} id={`type-style-${name}`} className={`-mx-2 rounded-[8px] px-2 transition-colors duration-500 ${flash ? "bg-[#008bfe]/10" : "bg-transparent"}`}>
       <button
         onClick={() => setOpen((x) => !x)}
         aria-expanded={open}

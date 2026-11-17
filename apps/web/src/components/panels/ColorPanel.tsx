@@ -6,13 +6,14 @@ import {
   colorFamilyName,
   generateNeutralRamp,
   generateRamp,
+  nearestPassingColor,
   type RampStep,
   type StateName,
 } from "@tokencraft/core";
 import { useEffect, useMemo, useState } from "react";
 import { useBuilder } from "@/lib/store";
 import { useSystem } from "@/lib/use-system";
-import { Down } from "../icons";
+import { Down, Refresh } from "../icons";
 import { AddButton, ColorInput, DarkSlider, Field, GhostButton, Label, StepChip } from "../ui";
 
 /** Stable empty list, so store selectors don't return a new array on every read. */
@@ -25,28 +26,62 @@ const STATE_LABEL: Record<StateName, string> = {
   success: "Success",
 };
 
-/** "6.92 AA" — amber when text on this colour misses AA. */
-function ContrastBadge({ fg, bg }: { fg: string; bg: string }) {
+/** The contrast check for a colour role's text pair (`<role>-foreground` on `<role>`). */
+function useRoleCheck(role: "accent" | StateName) {
   const { contrast } = useSystem();
-  const check = contrast.find((c) => c.foreground === fg && c.background === bg);
+  return contrast.find((c) => c.foreground === `${role}-foreground` && c.background === role);
+}
+
+/**
+ * "6.92 AA", amber when text on this colour misses AA, followed by a fix button (from the
+ * design) that swaps in the closest colour that passes: same hue, nearest lightness.
+ */
+function ContrastBadge({ role }: { role: "accent" | StateName }) {
+  const check = useRoleCheck(role);
+  const update = useBuilder((s) => s.update);
   if (!check) return null;
+  const fix = () => {
+    const hex = nearestPassingColor(useBuilder.getState().config, role);
+    if (!hex) return;
+    update((d) => {
+      if (role === "accent") d.color.accent = hex;
+      else d.color.states[role] = hex;
+    });
+  };
   return (
-    <span
-      title={`Text on this colour: ${check.ratio.toFixed(2)}:1 (${check.level})`}
-      className={`shrink-0 text-[14px] tabular-nums tracking-[-0.01em] ${check.passes ? "text-g-400" : "text-warn"}`}
-    >
-      {check.ratio.toFixed(2)} {check.passes ? check.level : "AA"}
+    <span className="flex shrink-0 items-center gap-2">
+      <span
+        title={`Text on this colour: ${check.ratio.toFixed(2)}:1 (${check.level})`}
+        className={`text-[14px] tabular-nums tracking-[-0.01em] ${check.passes ? "text-g-400" : "text-warn"}`}
+      >
+        {check.ratio.toFixed(2)} {check.passes ? check.level : "AA"}
+      </span>
+      {!check.passes && (
+        <button
+          type="button"
+          onClick={fix}
+          aria-label="Fix contrast: use the closest colour that passes AA"
+          title="Fix contrast: use the closest colour that passes AA"
+          className="tc-press -mx-1 flex size-6 items-center justify-center rounded-[6px] text-warn hover:bg-warn/10"
+        >
+          <Refresh size={16} />
+        </button>
+      )}
     </span>
   );
 }
 
-function ContrastWarning({ fg, bg }: { fg: string; bg: string }) {
-  const { contrast } = useSystem();
-  const check = contrast.find((c) => c.foreground === fg && c.background === bg);
+function ContrastWarning({ role }: { role: "accent" | StateName }) {
+  const check = useRoleCheck(role);
+  const config = useBuilder((s) => s.config);
+  // Only worth searching while it fails; a search is a few ms.
+  const fixable = useMemo(() => (check && !check.passes ? nearestPassingColor(config, role) !== null : true), [check, config, role]);
   if (!check || check.passes) return null;
   return (
     <p className="-mt-1 text-[12px] leading-4 tracking-[-0.01em] text-warn">
-      Contrast is off for this colour: text on it reads at {check.ratio.toFixed(2)}:1, below AA (4.5:1).
+      {fixable
+        ? "Contrast is off for this colour. Click the icon to fix it."
+        : "Contrast is off for this colour, and a step edit pins it. Reset edits, then fix it."}
     </p>
   );
 }
@@ -175,8 +210,8 @@ export function ColorPanel() {
         aside={hasOverrides("accent") && <GhostButton onClick={() => resetOverrides("accent")}>Reset edits</GhostButton>}
       >
         <div className="flex flex-col gap-2">
-          <ColorInput value={color.accent} onChange={(v) => update((d) => void (d.color.accent = v))} label="Accent colour" trailing={<ContrastBadge fg="accent-foreground" bg="accent" />} />
-          <ContrastWarning fg="accent-foreground" bg="accent" />
+          <ColorInput value={color.accent} onChange={(v) => update((d) => void (d.color.accent = v))} label="Accent colour" trailing={<ContrastBadge role="accent" />} />
+          <ContrastWarning role="accent" />
         </div>
         <ScaleChips name="accent" family={colorFamilyName(color.accent)} ramp={accent.ramp} anchor={accent.anchor} />
       </Field>
@@ -212,12 +247,12 @@ export function ColorPanel() {
             label={`${STATE_LABEL[state]} colour`}
             trailing={
               <>
-                <ContrastBadge fg={`${state}-foreground`} bg={state} />
+                <ContrastBadge role={state} />
                 <StatePicker value={state} onChange={setState} />
               </>
             }
           />
-          <ContrastWarning fg={`${state}-foreground`} bg={state} />
+          <ContrastWarning role={state} />
         </div>
         <ScaleChips name={state} family={colorFamilyName(color.states[state])} ramp={stateRamp.ramp} anchor={stateRamp.anchor} />
       </Field>

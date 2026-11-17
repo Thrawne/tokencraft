@@ -141,7 +141,7 @@ function TextOnMenu({ role }: { role: "accent" | StateName }) {
             <div
               role="menu"
               aria-label={`Text on ${name}`}
-              className="tc-menu fixed z-50 flex w-60 origin-top-right flex-col rounded-[12px] bg-white p-1 shadow-dialog"
+              className="tc-menu fixed z-50 flex w-60 origin-top-right flex-col rounded-[12px] bg-raised p-1 shadow-dialog"
               style={{ top: at.top, right: at.right }}
             >
               <span className="px-2 pb-1 pt-1.5 text-[12px] text-g-400">Text on {name}</span>
@@ -228,7 +228,7 @@ function ScaleChips({ name, family, ramp, anchor }: { name: string; family: stri
             <>
               <button aria-hidden tabIndex={-1} className="fixed inset-0 z-20 cursor-default" onClick={() => setRestoring(false)} />
               {/* Menu 12 → 4 padding → rows 8 (concentric). */}
-              <ul role="menu" className="tc-menu absolute left-0 top-10 z-30 w-44 rounded-[12px] bg-white p-1 shadow-dialog" style={{ transformOrigin: "top left" }}>
+              <ul role="menu" className="tc-menu absolute left-0 top-10 z-30 w-44 rounded-[12px] bg-raised p-1 shadow-dialog" style={{ transformOrigin: "top left" }}>
                 {gone.map((st) => (
                   <li key={st}>
                     <button
@@ -278,7 +278,7 @@ function StateTabs({ value, onChange }: { value: StateName; onChange: (s: StateN
             onClick={() => onChange(s)}
             title={failing ? `${STATE_LABEL[s]}: text on it misses AA` : STATE_LABEL[s]}
             className={`tc-press flex h-8 min-w-0 flex-auto items-center justify-center gap-1.5 rounded-[10px] px-2 text-[13px] tracking-[-0.01em] ${
-              on ? "bg-white text-g-900 shadow-btn" : "text-g-500 hover:text-g-900"
+              on ? "bg-raised text-g-900 shadow-btn" : "text-g-500 hover:text-g-900"
             }`}
           >
             <span className="relative size-2.5 shrink-0 rounded-full" style={{ background: states[s] }}>
@@ -345,7 +345,7 @@ function ContrastField() {
             role="tab"
             aria-selected={mode === m}
             onClick={() => setMode(m)}
-            className={`tc-press flex h-7 items-center gap-1.5 rounded-[8px] px-2.5 text-[12px] ${mode === m ? "bg-white text-g-900 shadow-btn" : "text-g-500 hover:text-g-900"}`}
+            className={`tc-press flex h-7 items-center gap-1.5 rounded-[8px] px-2.5 text-[12px] ${mode === m ? "bg-raised text-g-900 shadow-btn" : "text-g-500 hover:text-g-900"}`}
           >
             {m === "light" ? "Light" : "Dark"}
             {count(m === "dark" ? darkContrast : contrast) > 0 && (

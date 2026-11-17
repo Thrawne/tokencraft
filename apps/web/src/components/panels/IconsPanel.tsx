@@ -83,8 +83,8 @@ function LibrarySelect() {
         aria-label={`Icon library: ${current.name}`}
         onClick={() => setOpen((o) => !o)}
         onKeyDown={(e) => e.key === "ArrowDown" && (e.preventDefault(), setOpen(true))}
-        className={`tc-press flex w-full items-center gap-3 rounded-[12px] bg-white px-3 py-2.5 text-left transition-shadow duration-150 ${
-          open ? "shadow-[0_0_0_1.5px_#171717]" : "shadow-[0_0_0_1px_var(--color-g-100)] hover:shadow-[0_0_0_1px_var(--color-g-400)]"
+        className={`tc-press flex w-full items-center gap-3 rounded-[12px] bg-raised px-3 py-2.5 text-left transition-shadow duration-150 ${
+          open ? "shadow-[0_0_0_1.5px_var(--color-ink)]" : "shadow-[0_0_0_1px_var(--color-g-100)] hover:shadow-[0_0_0_1px_var(--color-g-400)]"
         }`}
       >
         <LibraryRow id={current.id} />
@@ -97,7 +97,7 @@ function LibrarySelect() {
           role="listbox"
           aria-label="Icon library"
           onKeyDown={onListKey}
-          className="tc-menu tc-menu-down absolute inset-x-0 top-[calc(100%+6px)] z-30 flex flex-col rounded-[12px] bg-white p-1 shadow-dialog"
+          className="tc-menu tc-menu-down absolute inset-x-0 top-[calc(100%+6px)] z-30 flex flex-col rounded-[12px] bg-raised p-1 shadow-dialog"
         >
           {ICON_LIBRARIES.map((lib) => {
             const on = lib.id === current.id;

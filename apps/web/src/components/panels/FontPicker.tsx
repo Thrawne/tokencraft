@@ -129,7 +129,7 @@ export function FontPicker({
         style={{ fontFamily: open ? undefined : `"${value}", var(--font-sans)` }}
       />
       {open && (
-        <div className="absolute inset-x-0 top-11 z-20 flex max-h-80 flex-col rounded-[12px] bg-white shadow-dialog">
+        <div className="absolute inset-x-0 top-11 z-20 flex max-h-80 flex-col rounded-[12px] bg-raised shadow-dialog">
           <ul id={listId} role="listbox" aria-label={`${label} options`} className="min-h-0 flex-1 overflow-auto p-1">
             {fonts === null && <li className="px-2 py-1.5 text-[13px] text-g-400">Loading fonts…</li>}
             {fonts?.length === 0 && !uploaded.length && <li className="px-2 py-1.5 text-[13px] text-g-400">Couldn’t load Google Fonts.</li>}

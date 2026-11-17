@@ -97,7 +97,7 @@ function PairingSuggestions() {
                 })
               }
               title={p.note}
-              className="tc-press flex items-center justify-between gap-2 rounded-[8px] bg-white px-2 py-1.5 text-left text-[13px] shadow-btn hover:bg-g-25"
+              className="tc-press flex items-center justify-between gap-2 rounded-[8px] bg-raised px-2 py-1.5 text-left text-[13px] shadow-btn hover:bg-g-25"
             >
               <span className="truncate text-g-900">
                 {p.heading} <span className="text-g-400">+</span> {p.body}

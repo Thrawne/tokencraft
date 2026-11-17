@@ -24,7 +24,7 @@ function CopyRow({ value }: { value: string }) {
             /* clipboard blocked */
           }
         }}
-        className="tc-press flex shrink-0 items-center gap-1.5 border-l border-g-100 px-3 text-[13px] text-g-600 hover:bg-white hover:text-g-900"
+        className="tc-press flex shrink-0 items-center gap-1.5 border-l border-g-100 px-3 text-[13px] text-g-600 hover:bg-raised hover:text-g-900"
       >
         {copied ? <Check size={14} className="text-pass" /> : <Copy size={14} />}
         {copied ? "Copied" : "Copy"}
@@ -97,7 +97,7 @@ export function ClaudePanel({ system }: { system: DesignSystem }) {
             <button
               disabled={busy}
               onClick={() => run(connectFolder)}
-              className="tc-press flex h-8 w-fit items-center gap-2 rounded-[12px] bg-[#171717] px-3 text-[14px] text-[#fdfdfd] disabled:opacity-60"
+              className="tc-press flex h-8 w-fit items-center gap-2 rounded-[12px] bg-ink px-3 text-[14px] text-paper disabled:opacity-60"
             >
               <FolderOpen size={16} /> Choose folder…
             </button>
@@ -119,10 +119,10 @@ export function ClaudePanel({ system }: { system: DesignSystem }) {
               {lastWrite && <span className="text-g-400">· last write {new Date(lastWrite).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>}
             </span>
             <span className="flex gap-1">
-              <button onClick={() => run(async () => setNote(`Wrote ${await mirrorAll()} system(s).`))} className="tc-press h-7 rounded-[8px] px-2 text-[12px] text-g-600 hover:bg-white hover:text-g-900">
+              <button onClick={() => run(async () => setNote(`Wrote ${await mirrorAll()} system(s).`))} className="tc-press h-7 rounded-[8px] px-2 text-[12px] text-g-600 hover:bg-raised hover:text-g-900">
                 Sync all now
               </button>
-              <button onClick={() => run(disconnectFolder)} className="tc-press flex h-7 items-center gap-1 rounded-[8px] px-2 text-[12px] text-g-600 hover:bg-white hover:text-g-900">
+              <button onClick={() => run(disconnectFolder)} className="tc-press flex h-7 items-center gap-1 rounded-[8px] px-2 text-[12px] text-g-600 hover:bg-raised hover:text-g-900">
                 <Unplug size={13} /> Disconnect
               </button>
             </span>

@@ -10,6 +10,7 @@ import { Library } from "./Library";
 import { Onboarding } from "./Onboarding";
 import { startSystem } from "@/lib/new-system";
 import { SharedView } from "./SharedView";
+import { SmallScreenNotice } from "./SmallScreenNotice";
 
 /**
  * Routes by hash: "" → library, "#/new" → guided setup, "#/s/<id>" → that system in the
@@ -25,7 +26,52 @@ function idFromHash(): string | null {
   return m ? m[1]! : null;
 }
 
+/** Shared links stay open on phones (clients read them anywhere); everything else nudges to a computer. */
 export function App() {
+  useAppTheme();
+  const screen = <Screen />;
+  return (
+    <>
+      {screen}
+      <SmallScreenGate />
+    </>
+  );
+}
+
+const DARK_KEY = "tc-dark";
+
+/** Dark Mode themes the whole app, not just the canvas, and is remembered on this browser. */
+function useAppTheme() {
+  const dark = useBuilder((s) => s.dark);
+  useEffect(() => {
+    try {
+      if (localStorage.getItem(DARK_KEY) === "1" && !useBuilder.getState().dark) useBuilder.getState().toggleDark();
+    } catch {
+      /* storage blocked: start light */
+    }
+  }, []);
+  useEffect(() => {
+    document.documentElement.classList.toggle("tc-dark", dark);
+    try {
+      localStorage.setItem(DARK_KEY, dark ? "1" : "0");
+    } catch {
+      /* fine */
+    }
+  }, [dark]);
+}
+
+function SmallScreenGate() {
+  const [shared, setShared] = useState(true);
+  useEffect(() => {
+    const sync = () => setShared(window.location.hash.startsWith("#/view/"));
+    sync();
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
+  return shared ? null : <SmallScreenNotice />;
+}
+
+function Screen() {
   const system = useBuilder((s) => s.system);
   const [route, setRoute] = useState<string | null | undefined>(undefined);
   const [missing, setMissing] = useState(false);

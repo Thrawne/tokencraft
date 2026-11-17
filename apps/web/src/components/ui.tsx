@@ -47,7 +47,7 @@ export function LockToggle({ lockKey }: { lockKey: LockKey }) {
       aria-label={locked ? `Unlock ${label.toLowerCase()}` : `Lock ${label.toLowerCase()}`}
       title={tip}
       className={`tc-press flex size-6 shrink-0 items-center justify-center rounded-[6px] ${
-        locked ? "bg-g-900 text-white" : "text-g-400 hover:bg-g-50 hover:text-g-900"
+        locked ? "bg-g-900 text-paper" : "text-g-400 hover:bg-g-50 hover:text-g-900"
       }`}
     >
       <Lock2 size={16} />
@@ -126,7 +126,7 @@ export function Segmented<T extends string>({
           onClick={() => onChange(o.value)}
           title={o.label}
           className={`tc-press h-8 min-w-0 flex-1 truncate rounded-[10px] px-3 text-[14px] tracking-[-0.01em] ${
-            value === o.value ? "bg-white text-g-900 shadow-btn" : "text-g-500 hover:text-g-900"
+            value === o.value ? "bg-raised text-g-900 shadow-btn" : "text-g-500 hover:text-g-900"
           }`}
         >
           {o.label}
@@ -221,11 +221,11 @@ export function DarkSlider({
   return (
     <div className={`relative h-9 overflow-hidden rounded-[8px] bg-g-25 ${disabled ? "opacity-60" : ""}`}>
       <div className={`absolute inset-y-0 left-0 rounded-[8px] ${disabled ? "bg-g-150" : "bg-g-800"}`} style={{ width: fill }}>
-        <span className={`absolute right-2 top-1/2 h-5 w-1 -translate-y-1/2 rounded-full ${disabled ? "bg-white/70" : "bg-white"}`} />
+        <span className={`absolute right-2 top-1/2 h-5 w-1 -translate-y-1/2 rounded-full ${disabled ? "bg-paper/70" : "bg-paper"}`} />
       </div>
       <span
         className={`pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[14px] tracking-[-0.01em] tabular-nums ${
-          labelOnFill && !disabled ? "text-white/80" : "text-g-500"
+          labelOnFill && !disabled ? "text-paper/80" : "text-g-500"
         } ${labelOnFill ? "right-6" : ""}`}
       >
         {format(value)}
@@ -331,7 +331,7 @@ export function StepChip({
   removeHint?: string;
 }) {
   return (
-    <span className="inline-flex h-[34px] items-stretch overflow-hidden rounded-[8px] border border-g-100 bg-white" title={`${name} ${color.toUpperCase()}${customised ? " (edited)" : ""}`}>
+    <span className="inline-flex h-[34px] items-stretch overflow-hidden rounded-[8px] border border-g-100 bg-raised" title={`${name} ${color.toUpperCase()}${customised ? " (edited)" : ""}`}>
       <label className="relative w-8 shrink-0 cursor-pointer" style={{ background: color }}>
         <input type="color" aria-label={`Edit ${name}`} value={color} onChange={(e) => onEdit(e.target.value)} className="absolute inset-0 size-full opacity-0" />
       </label>
@@ -418,7 +418,7 @@ export function AddChip({ onAdd, label }: { onAdd: (n: number) => void; label: s
             setEditing(false);
           }
         }}
-        className="h-[34px] w-20 rounded-[8px] border border-g-400 bg-white px-2 text-[14px] outline-none"
+        className="h-[34px] w-20 rounded-[8px] border border-g-400 bg-raised px-2 text-[14px] outline-none"
       />
     );
   }
@@ -448,7 +448,7 @@ export function Toggle({ checked, onChange, label }: { checked: boolean; onChang
       onClick={() => onChange(!checked)}
       className={`relative h-5 w-8 shrink-0 rounded-full transition-colors ${checked ? "bg-g-900" : "bg-g-100"}`}
     >
-      <span className={`absolute left-0 top-0.5 size-4 rounded-full bg-white shadow-sm transition-transform ${checked ? "translate-x-3.5" : "translate-x-0.5"}`} />
+      <span className={`absolute left-0 top-0.5 size-4 rounded-full bg-raised shadow-sm transition-transform ${checked ? "translate-x-3.5" : "translate-x-0.5"}`} />
     </button>
   );
 }
@@ -511,7 +511,7 @@ export function MetricField({
               role="radio"
               aria-checked={unit === u}
               onClick={() => unit !== u && onUnit(u)}
-              className={`tc-press w-8 rounded-[10px] text-[12px] ${unit === u ? "bg-white text-g-900 shadow-btn" : "text-g-500 hover:text-g-900"}`}
+              className={`tc-press w-8 rounded-[10px] text-[12px] ${unit === u ? "bg-raised text-g-900 shadow-btn" : "text-g-500 hover:text-g-900"}`}
             >
               {u}
             </button>
@@ -532,7 +532,7 @@ export function MetricField({
             <>
               <button aria-hidden tabIndex={-1} className="fixed inset-0 z-20 cursor-default" onClick={() => setOpen(false)} />
               {/* Menu 12 radius, 4 padding → options 8 (concentric). */}
-              <ul role="listbox" aria-label={`${label} spacing steps`} className="tc-menu absolute right-0 top-11 z-30 max-h-56 w-32 overflow-auto rounded-[12px] bg-white p-1 shadow-dialog">
+              <ul role="listbox" aria-label={`${label} spacing steps`} className="tc-menu absolute right-0 top-11 z-30 max-h-56 w-32 overflow-auto rounded-[12px] bg-raised p-1 shadow-dialog">
                 <li className="px-2 pb-1 pt-0.5 text-[12px] text-g-400">Spacing steps</li>
                 {presets!.map((p) => (
                   <li

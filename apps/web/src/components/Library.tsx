@@ -108,7 +108,7 @@ function ConfirmDelete({ system, onCancel, onConfirm }: { system: DesignSystem; 
     return () => window.removeEventListener("keydown", onKey);
   }, [onCancel]);
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-ink/20" onClick={onCancel}>
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-scrim" onClick={onCancel}>
       <div
         role="alertdialog"
         aria-labelledby="del-title"
@@ -152,7 +152,7 @@ function NewSystemDialog({ count, onGuided, onClose }: { count: number; onGuided
   const big = "tc-press flex items-center gap-3 rounded-control bg-paper p-3 text-left shadow-ring hover:bg-ink/[0.02]";
   if (extracting) return <ExtractDialog onBack={() => setExtracting(false)} onClose={onClose} />;
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-ink/20 p-6" onClick={onClose}>
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-scrim p-6" onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"

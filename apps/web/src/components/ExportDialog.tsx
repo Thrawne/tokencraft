@@ -67,7 +67,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
   const kb = file ? (new Blob([file.content]).size / 1024).toFixed(1) : "0";
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-ink/20 p-6" onClick={onClose}>
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-scrim p-6" onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"

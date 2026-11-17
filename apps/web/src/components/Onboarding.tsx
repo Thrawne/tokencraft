@@ -80,11 +80,11 @@ function Choice({ on, onClick, children, label, className = "" }: { on: boolean;
       aria-checked={on}
       aria-label={label}
       onClick={onClick}
-      className={`tc-press relative rounded-[12px] p-1 text-left transition-shadow ${on ? "bg-white shadow-[0_0_0_1.5px_#171717]" : "bg-white shadow-[0_0_0_1px_#e4e4e4] hover:shadow-[0_0_0_1px_#adadad]"} ${className}`}
+      className={`tc-press relative rounded-[12px] p-1 text-left transition-shadow ${on ? "bg-raised shadow-[0_0_0_1.5px_var(--color-ink)]" : "bg-raised shadow-[0_0_0_1px_#e4e4e4] hover:shadow-[0_0_0_1px_#adadad]"} ${className}`}
     >
       {children}
       {on && (
-        <span className="absolute right-2 top-2 flex size-4 items-center justify-center rounded-full bg-[#171717] text-white">
+        <span className="absolute right-2 top-2 flex size-4 items-center justify-center rounded-full bg-ink text-white">
           <Check size={10} strokeWidth={3} />
         </span>
       )}
@@ -177,9 +177,9 @@ export function Onboarding({ onSkip }: { onSkip: () => void }) {
           {CORNERS.map((c) => (
             <Choice key={c.id} label={c.label} on={a.corners === c.id} onClick={() => set({ corners: c.id })}>
               <span className="flex h-20 items-end rounded-[8px] bg-g-25 p-2.5">
-                <span className="flex w-full flex-col gap-1.5 border border-g-100 bg-white p-1.5" style={{ borderRadius: c.radius.md + 6 }}>
+                <span className="flex w-full flex-col gap-1.5 border border-g-100 bg-raised p-1.5" style={{ borderRadius: c.radius.md + 6 }}>
                   <span className="h-2 w-2/3 rounded-full bg-g-100" />
-                  <span className="h-5 w-12 bg-[#171717]" style={{ borderRadius: c.radius.md }} />
+                  <span className="h-5 w-12 bg-ink" style={{ borderRadius: c.radius.md }} />
                 </span>
               </span>
               <span className="block px-2 pb-1 pt-1.5 text-[13px] text-g-900">{c.label}</span>
@@ -271,7 +271,7 @@ export function Onboarding({ onSkip }: { onSkip: () => void }) {
           <div className="flex gap-1" aria-label={`Step ${step + 1} of ${steps.length}`}>
             {steps.map((s, i) => (
               <span key={i} className="h-1 flex-1 overflow-hidden rounded-full bg-g-100">
-                <span className="block h-full origin-left rounded-full bg-[#171717] transition-transform duration-300 ease-out" style={{ transform: `scaleX(${i < step || (i === step && s.done && i > 0) ? 1 : i === step ? 0.35 : 0})` }} />
+                <span className="block h-full origin-left rounded-full bg-ink transition-transform duration-300 ease-out" style={{ transform: `scaleX(${i < step || (i === step && s.done && i > 0) ? 1 : i === step ? 0.35 : 0})` }} />
               </span>
             ))}
           </div>
@@ -298,7 +298,7 @@ export function Onboarding({ onSkip }: { onSkip: () => void }) {
             <button
               onClick={() => (last ? void finish() : setStep((s) => s + 1))}
               disabled={!current.done || busy}
-              className="tc-press h-9 rounded-[12px] bg-[#171717] px-4 text-[14px] text-white shadow-btn disabled:cursor-default disabled:opacity-40"
+              className="tc-press h-9 rounded-[12px] bg-ink px-4 text-[14px] text-white shadow-btn disabled:cursor-default disabled:opacity-40"
             >
               {last ? "Create system" : "Continue"}
             </button>

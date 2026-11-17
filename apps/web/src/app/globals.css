@@ -24,6 +24,10 @@
   --color-g-900: #181818;
   --color-warn: #f59e0b;
   --color-field: #fdfdfd;
+  /* Menus, fields and selected segments: one step above paper. */
+  --color-raised: #ffffff;
+  /* Behind dialogs. */
+  --color-scrim: rgb(23 23 23 / 0.2);
 
   --shadow-btn: 0 0 0 1px rgb(23 23 23 / 0.05), 0 1px 3px rgb(23 23 23 / 0.08);
 
@@ -68,8 +72,39 @@ html {
   color-scheme: light;
 }
 
+/*
+ * Dark chrome, switched on with the canvas Dark Mode toggle (html.tc-dark).
+ * Same tokens, dark values: the ink/opacity hierarchy keeps working as is.
+ * The canvas is untouched: it draws with the user's own system variables.
+ */
+html.tc-dark {
+  color-scheme: dark;
+  --color-ink: #ededed;
+  --color-paper: #191919;
+  --color-raised: #232323;
+  --color-scrim: rgb(0 0 0 / 0.6);
+  --color-field: #1e1e1e;
+  --color-canvas-bg: #101010;
+  --color-pass: #4ade80;
+  --color-fail: #f87171;
+  --color-g-25: #1f1f1f;
+  --color-g-50: #282828;
+  --color-g-100: #333333;
+  --color-g-150: #2d2d2d;
+  --color-g-400: #7c7c7c;
+  --color-g-500: #959595;
+  --color-g-600: #ababab;
+  --color-g-800: #d6d6d6;
+  --color-g-900: #ededed;
+  --shadow-btn: 0 0 0 1px rgb(255 255 255 / 0.08), 0 1px 3px rgb(0 0 0 / 0.4);
+  --shadow-dialog: 0 10px 30px -6px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(255 255 255 / 0.1);
+  --shadow-primary: 0 0 0 1px #ededed, 0 1px 3px rgb(0 0 0 / 0.4), inset 0 -1px 0 rgb(0 0 0 / 0.12);
+  --shadow-ring: 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+
 body {
-  background: #ffffff;
+  background: var(--color-raised);
+  transition: background-color 200ms ease, color 200ms ease;
   color: var(--color-ink);
   font-family: var(--font-sans);
   font-weight: 500;

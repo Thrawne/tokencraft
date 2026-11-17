@@ -29,13 +29,13 @@ function Viewer({ sharedAt }: { sharedAt: string }) {
   };
 
   return (
-    <div className="flex h-full flex-col bg-white">
+    <div className="flex h-full flex-col bg-raised">
       <header className="flex h-[67px] shrink-0 items-center justify-between gap-4 border-b border-g-50 px-8">
         <div className="flex min-w-0 items-center gap-3">
           <a href="#" aria-label="TokenCraft" title="TokenCraft" className="tc-press flex rounded-[6px]">
             <LogoMark size={22} />
           </a>
-          <span className="truncate text-[14px] tracking-[-0.01em] text-[#171717]">{system.name}</span>
+          <span className="truncate text-[14px] tracking-[-0.01em] text-ink">{system.name}</span>
           <span className="hidden whitespace-nowrap rounded-full bg-g-50 px-2 py-0.5 text-[12px] text-g-600 sm:inline">View only · shared {date}</span>
         </div>
         <div role="tablist" aria-label="Shared view" className="flex rounded-[12px] bg-g-50 p-1">
@@ -50,7 +50,7 @@ function Viewer({ sharedAt }: { sharedAt: string }) {
               role="tab"
               aria-selected={tab === id}
               onClick={() => setTab(id)}
-              className={`tc-press h-7 rounded-[8px] px-3 text-[14px] tracking-[-0.01em] ${tab === id ? "bg-white text-[#171717] shadow-btn" : "text-g-500 hover:text-[#171717]"}`}
+              className={`tc-press h-7 rounded-[8px] px-3 text-[14px] tracking-[-0.01em] ${tab === id ? "bg-raised text-ink shadow-btn" : "text-g-500 hover:text-ink"}`}
             >
               {label}
             </button>
@@ -58,7 +58,7 @@ function Viewer({ sharedAt }: { sharedAt: string }) {
         </div>
         <span className="flex shrink-0 items-center gap-2">
           {tab === "guidelines" && (
-            <button onClick={() => preview.current?.print()} title="Opens the print dialog: choose Save as PDF" className="tc-press flex h-8 items-center gap-[5px] whitespace-nowrap rounded-[10px] border border-g-150 px-2.5 text-[14px] tracking-[-0.01em] text-[#171717] hover:bg-g-25">
+            <button onClick={() => preview.current?.print()} title="Opens the print dialog: choose Save as PDF" className="tc-press flex h-8 items-center gap-[5px] whitespace-nowrap rounded-[10px] border border-g-150 px-2.5 text-[14px] tracking-[-0.01em] text-ink hover:bg-g-25">
               <Printer size={16} /> Save as PDF
             </button>
           )}
@@ -66,7 +66,7 @@ function Viewer({ sharedAt }: { sharedAt: string }) {
             onClick={makeCopy}
             disabled={copying}
             title="Adds a copy to your systems in this browser, ready to edit"
-            className="tc-press flex h-8 items-center gap-2 whitespace-nowrap rounded-[12px] bg-[#171717] px-3 text-[14px] tracking-[-0.008em] text-[#fdfdfd] disabled:opacity-60"
+            className="tc-press flex h-8 items-center gap-2 whitespace-nowrap rounded-[12px] bg-ink px-3 text-[14px] tracking-[-0.008em] text-paper disabled:opacity-60"
           >
             <Copy size={16} /> Make a copy
           </button>

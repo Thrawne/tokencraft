@@ -84,7 +84,7 @@ function CanvasTabs({ value, onChange }: { value: CanvasView; onChange: (v: Canv
     return () => window.removeEventListener("keydown", onKey);
   }, [menu]);
 
-  const tabClass = "tc-press relative flex h-8 shrink-0 items-center gap-[5px] whitespace-nowrap rounded-[10px] px-3 text-[14px] tracking-[-0.01em] text-[#171717]";
+  const tabClass = "tc-press relative flex h-8 shrink-0 items-center gap-[5px] whitespace-nowrap rounded-[10px] px-3 text-[14px] tracking-[-0.01em] text-ink";
   return (
     <div ref={wrap} className="relative flex min-w-0 flex-1 items-center">
       {/* Off-screen copy of every tab, only for measuring widths. */}
@@ -119,7 +119,7 @@ function CanvasTabs({ value, onChange }: { value: CanvasView; onChange: (v: Canv
             onClick={() => setMenu((m) => !m)}
             aria-haspopup="menu"
             aria-expanded={menu}
-            className="tc-press flex h-8 items-center gap-1 whitespace-nowrap rounded-[10px] px-3 text-[14px] tracking-[-0.01em] text-g-600 hover:bg-g-25 hover:text-[#171717]"
+            className="tc-press flex h-8 items-center gap-1 whitespace-nowrap rounded-[10px] px-3 text-[14px] tracking-[-0.01em] text-g-600 hover:bg-g-25 hover:text-ink"
           >
             More
             <ChevronDown size={14} className={`transition-transform duration-200 ${menu ? "rotate-180" : ""}`} />
@@ -127,14 +127,14 @@ function CanvasTabs({ value, onChange }: { value: CanvasView; onChange: (v: Canv
           {menu && (
             <>
               <button aria-hidden tabIndex={-1} className="fixed inset-0 z-20 cursor-default" onClick={() => setMenu(false)} />
-              <div role="menu" className="tc-menu absolute left-0 top-9 z-30 flex w-48 flex-col rounded-[12px] bg-white p-1 shadow-dialog">
+              <div role="menu" className="tc-menu absolute left-0 top-9 z-30 flex w-48 flex-col rounded-[12px] bg-raised p-1 shadow-dialog">
                 {overflow.map((t) => (
                   <button
                     key={t.id}
                     role="menuitem"
                     data-tab-menu={t.id}
                     onClick={() => (onChange(t.id), setMenu(false))}
-                    className="tc-press flex h-8 items-center gap-[7px] rounded-[8px] px-2 text-left text-[14px] tracking-[-0.01em] text-[#171717] hover:bg-g-50"
+                    className="tc-press flex h-8 items-center gap-[7px] rounded-[8px] px-2 text-left text-[14px] tracking-[-0.01em] text-ink hover:bg-g-50"
                   >
                     {t.icon}
                     {t.label}
@@ -166,8 +166,8 @@ function DarkModeToggle() {
     <button
       onClick={toggle}
       aria-pressed={on}
-      title="Preview the generated dark mode (D)"
-      className={`tc-press flex h-8 shrink-0 items-center gap-[5px] whitespace-nowrap rounded-[10px] px-3 text-[14px] tracking-[-0.01em] text-[#171717] ${on ? "bg-g-50" : "hover:bg-g-25"}`}
+      title="Dark mode for the app and the preview (D)"
+      className={`tc-press flex h-8 shrink-0 items-center gap-[5px] whitespace-nowrap rounded-[10px] px-3 text-[14px] tracking-[-0.01em] text-ink ${on ? "bg-g-50" : "hover:bg-g-25"}`}
     >
       <Eclipse size={16} />
       Dark Mode
@@ -194,7 +194,7 @@ function InspectorToggle() {
       onClick={toggle}
       aria-pressed={on}
       title="Hover the canvas to see each element's tokens (I)"
-      className={`tc-press flex h-8 shrink-0 items-center gap-[5px] whitespace-nowrap rounded-[10px] px-3 text-[14px] tracking-[-0.01em] text-[#171717] ${on ? "bg-g-50" : "hover:bg-g-25"}`}
+      className={`tc-press flex h-8 shrink-0 items-center gap-[5px] whitespace-nowrap rounded-[10px] px-3 text-[14px] tracking-[-0.01em] text-ink ${on ? "bg-g-50" : "hover:bg-g-25"}`}
     >
       <Cursor3 size={16} />
       Inspector

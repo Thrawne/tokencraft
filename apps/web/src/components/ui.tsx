@@ -3,7 +3,17 @@
 import type { LockKey } from "@tokencraft/core";
 import { useEffect, useState, type ReactNode } from "react";
 import { useBuilder } from "@/lib/store";
+import { useSystem } from "@/lib/use-system";
 import { Close, Down, Lock2 } from "./icons";
+
+/**
+ * The "changed from the generated value" dot, in the system's own accent-600
+ * (edited colour steps, custom spacing steps, customised text styles).
+ */
+export function ChangeDot({ label = "edited" }: { label?: string }) {
+  const accent600 = useSystem().vars["--color-accent-600"];
+  return <span aria-label={label} className="size-1.5 shrink-0 rounded-full" style={{ background: accent600 }} />;
+}
 
 /*
  * Chrome primitives, styled from the TokenCraft Figma design (file 92PtXj…, node 1027:26645):
@@ -326,7 +336,7 @@ export function StepChip({
       </label>
       <span className="flex items-center gap-1 whitespace-nowrap border-l border-g-100 p-1.5 font-mono text-[14px] leading-5 tracking-[-0.01em] text-g-600">
         {name}
-        {customised && <span aria-label="edited" className="size-1.5 rounded-full bg-[#008bfe]" />}
+        {customised && <ChangeDot />}
       </span>
       {onRemove ? (
         <button aria-label={`Remove ${name}`} onClick={onRemove} className="flex items-center pl-1 pr-2 text-g-400 hover:text-g-900">

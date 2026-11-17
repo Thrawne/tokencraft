@@ -128,7 +128,18 @@ function SectionSwitcher() {
   const { section, setSection } = useBuilder();
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
+  const openTimer = useRef<number | undefined>(undefined);
+  const closeTimer = useRef<number | undefined>(undefined);
+  // After a pick, stay shut until the pointer leaves and comes back.
+  const settled = useRef(false);
   const current = SECTIONS.find((s) => s.id === section)!;
+
+  // Hover only where hover is real (mouse/trackpad); touch and keyboard still open it on click.
+  const canHover = () => window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+  const clearTimers = () => {
+    window.clearTimeout(openTimer.current);
+    window.clearTimeout(closeTimer.current);
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -141,10 +152,33 @@ function SectionSwitcher() {
       window.removeEventListener("keydown", onKey);
     };
   }, [open]);
+  useEffect(() => clearTimers, []);
+
+  const pick = (id: Section) => {
+    setSection(id);
+    clearTimers();
+    settled.current = true;
+    setOpen(false);
+  };
 
   // Track 12 → 2px → items 10 (concentric).
   return (
-    <div ref={root} className="inline-flex self-start rounded-[12px] bg-g-50 p-0.5">
+    <div
+      ref={root}
+      className="inline-flex self-start rounded-[12px] bg-g-50 p-0.5"
+      onPointerEnter={() => {
+        if (!canHover() || settled.current) return;
+        clearTimers();
+        // A short intent delay so passing over it on the way elsewhere doesn't open it.
+        openTimer.current = window.setTimeout(() => setOpen(true), 60);
+      }}
+      onPointerLeave={() => {
+        settled.current = false;
+        clearTimers();
+        // Grace period: a small slip outside doesn't collapse it.
+        closeTimer.current = window.setTimeout(() => setOpen(false), 150);
+      }}
+    >
       {open ? (
         <div role="radiogroup" aria-label="Section" className="tc-switcher-open flex">
           {SECTIONS.map((s) => (
@@ -152,7 +186,7 @@ function SectionSwitcher() {
               key={s.id}
               role="radio"
               aria-checked={s.id === section}
-              onClick={() => (setSection(s.id), setOpen(false))}
+              onClick={() => pick(s.id)}
               className={`tc-press whitespace-nowrap rounded-[10px] px-3 py-1.5 text-[14px] leading-5 tracking-[-0.01em] ${
                 s.id === section ? "bg-white text-[#171717] shadow-btn" : "text-g-500 hover:text-[#171717]"
               }`}

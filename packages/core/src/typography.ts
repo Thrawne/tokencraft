@@ -85,3 +85,27 @@ export function generateTextStyles(config: TypographyConfig, grid: number): Text
     };
   });
 }
+
+/**
+ * Figma text style name for a text style token, grouped so Figma's style picker shows
+ * folders: "Heading/H1", "Body/Medium Bold". The TokenCraft Figma plugin uses the same map
+ * (apps/figma-plugin/code.js, FIGMA_STYLE_NAMES); a test keeps the two in step.
+ */
+export const FIGMA_STYLE_NAMES: Record<string, string> = {
+  h1: "Heading/H1",
+  h2: "Heading/H2",
+  h3: "Heading/H3",
+  h4: "Heading/H4",
+  h5: "Heading/H5",
+  h6: "Heading/H6",
+  "body-lg": "Body/Large",
+  "body-md": "Body/Medium",
+  "body-sm": "Body/Small",
+  "body-xs": "Body/Extra small",
+  "body-md-bold": "Body/Medium Bold",
+  "body-md-italic": "Body/Medium Italic",
+};
+
+export function figmaStyleName(token: string): string {
+  return FIGMA_STYLE_NAMES[token] ?? token;
+}

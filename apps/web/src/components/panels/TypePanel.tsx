@@ -17,7 +17,8 @@ import {
 } from "@tokencraft/core";
 import { useEffect, useRef, useState } from "react";
 import { useBuilder } from "@/lib/store";
-import { Field, GhostButton, LockToggle, MetricField, NumberInput, Segmented, ToggleRow } from "../ui";
+import { useSystem } from "@/lib/use-system";
+import { Field, GhostButton, LockToggle, MetricField, NumberInput, Segmented, ToggleRow, ChangeDot } from "../ui";
 import { FontPicker } from "./FontPicker";
 
 /** Set a font role and keep `localFonts` listing exactly the non-Google families in use. */
@@ -164,9 +165,18 @@ function StyleRow({
     setFlash(true);
     useBuilder.getState().focusTextStyle(null);
     requestAnimationFrame(() => row.current?.scrollIntoView({ block: "center", behavior: "smooth" }));
+  }, [focus, name]);
+  // The flash fades on its own timer. (It used to share the effect above, whose cleanup ran as
+  // soon as the request was cleared, cancelling the timer and leaving the row highlighted.)
+  useEffect(() => {
+    if (!flash) return;
     const t = setTimeout(() => setFlash(false), 1200);
     return () => clearTimeout(t);
-  }, [focus, name]);
+  }, [flash]);
+  // Turning the inspector off clears any highlight straight away.
+  const inspecting = useBuilder((s) => s.inspect);
+  const accent600 = useSystem().vars["--color-accent-600"];
+  const highlighted = flash && inspecting;
   const o = override ?? {};
   const set = (patch: TextStyleOverride) =>
     update((d) => void (d.typography.overrides[name] = { ...d.typography.overrides[name], ...patch }));
@@ -179,7 +189,9 @@ function StyleRow({
   const lsShown = lsUnit === "%" ? round((metrics.letterSpacing / metrics.fontSize) * 100, 2) : metrics.letterSpacing;
 
   return (
-    <div ref={row} id={`type-style-${name}`} className={`-mx-2 rounded-[8px] px-2 transition-colors duration-500 ${flash ? "bg-[#008bfe]/10" : "bg-transparent"}`}>
+    <div ref={row} id={`type-style-${name}`} className="-mx-2 rounded-[8px] px-2 transition-colors duration-500"
+      style={{ background: highlighted && accent600 ? `color-mix(in srgb, ${accent600} 12%, transparent)` : "transparent" }}
+    >
       <button
         onClick={() => setOpen((x) => !x)}
         aria-expanded={open}
@@ -188,7 +200,7 @@ function StyleRow({
         <span className="inline-flex h-7 items-center gap-1.5 rounded-[4px] bg-g-50 px-2 font-mono text-[14px] text-g-600 hover:bg-g-100">
           <span className="text-g-400">Aa</span>
           {name}
-          {customised && <span className="size-1.5 rounded-full bg-[#008bfe]" aria-label="customised" />}
+          {customised && <ChangeDot label="customised" />}
         </span>
         <span className="text-[14px] tabular-nums text-g-400">
           {metrics.fontSize}/{Math.round(metrics.lineHeight * 10) / 10} · {metrics.fontWeight}

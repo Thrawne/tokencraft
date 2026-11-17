@@ -16,6 +16,22 @@ const LAYERS = [
   ["component", "Components"],
 ];
 
+/** Figma text style names, grouped into folders. Same map as core's FIGMA_STYLE_NAMES (tested). */
+const FIGMA_STYLE_NAMES = {
+  h1: "Heading/H1",
+  h2: "Heading/H2",
+  h3: "Heading/H3",
+  h4: "Heading/H4",
+  h5: "Heading/H5",
+  h6: "Heading/H6",
+  "body-lg": "Body/Large",
+  "body-md": "Body/Medium",
+  "body-sm": "Body/Small",
+  "body-xs": "Body/Extra small",
+  "body-md-bold": "Body/Medium Bold",
+  "body-md-italic": "Body/Medium Italic",
+};
+
 /* ── Reading the file ─────────────────────────────────────────────── */
 
 function isToken(node) {
@@ -250,7 +266,8 @@ async function importTokens(tree, fileName) {
     const fontName = { family: useFamily, style: pickStyle(stylesByFamily.get(useFamily), Math.round(weight / 100) * 100, italic) };
     await figma.loadFontAsync(fontName);
 
-    const styleName = `${systemName}/${t.path.split(".").pop()}`;
+    const key = t.path.split(".").pop();
+    const styleName = `${systemName}/${FIGMA_STYLE_NAMES[key] || key}`;
     let style = existingStyles.find((s) => s.getPluginData(`${NS}.systemId`) === systemId && s.getPluginData(`${NS}.path`) === t.path);
     if (!style) {
       style = figma.createTextStyle();
@@ -299,4 +316,4 @@ if (typeof figma !== "undefined" && typeof __html__ !== "undefined") {
 }
 
 // Exposed for tests (Node loads this file in a sandbox).
-if (typeof module !== "undefined") module.exports = { importTokens, flatten, pickStyle, hexToRgba, cssVar };
+if (typeof module !== "undefined") module.exports = { importTokens, flatten, pickStyle, hexToRgba, cssVar, FIGMA_STYLE_NAMES };

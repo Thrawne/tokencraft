@@ -105,7 +105,7 @@ test("creates bound text styles for every typography token", async () => {
   const r = await importTokens(fixture);
   const typeCount = Object.keys(fixture.semantic.typography).filter((k) => !k.startsWith("$")).length;
   assert.equal(r.styles.created, typeCount);
-  const h1 = env.styles.find((s) => s.name === "Fixture System/h1");
+  const h1 = env.styles.find((s) => s.name === "Fixture System/Heading/H1");
   assert.ok(h1);
   eq(h1.fontName, { family: "Inter", style: "Bold" });
   assert.equal(h1.fontSize, 48);
@@ -141,6 +141,7 @@ test("re-import updates in place, removes stale tokens, and keeps ids", async ()
   eq(env.styles.map((s) => s.id), styleIds, "text styles reused");
   assert.equal(r.styles.updated, styleIds.length);
   assert.ok(env.styles.every((s) => s.name.startsWith("Renamed System/")));
+  assert.ok(env.styles.some((s) => s.name === "Renamed System/Body/Medium Bold"));
 });
 
 test("a different system gets its own collections", async () => {
@@ -160,7 +161,7 @@ test("falls back to Inter when the font is not installed, without binding the fa
   t.primitive.font.family.heading.$value = "Fraunces";
   const r = await importTokens(t);
   eq(r.missingFonts, ["Fraunces"]);
-  const h1 = env.styles.find((s) => s.name.endsWith("/h1"));
+  const h1 = env.styles.find((s) => s.name.endsWith("/Heading/H1"));
   assert.equal(h1.fontName.family, "Inter");
   assert.equal(h1.bound.fontFamily, undefined);
 });
@@ -177,4 +178,14 @@ test("pickStyle maps weights to style names", () => {
   assert.equal(pickStyle(["Regular", "Semi Bold"], 600, false), "Semi Bold");
   assert.equal(pickStyle(["Regular", "Italic", "Bold Italic"], 700, true), "Bold Italic");
   assert.equal(pickStyle(["Regular"], 900, false), "Regular");
+});
+
+test("italic style uses an italic font and names match core", async () => {
+  const env = mockFigma();
+  const { importTokens, FIGMA_STYLE_NAMES } = load(env.figma);
+  await importTokens(fixture);
+  const it = env.styles.find((s) => s.name.endsWith("/Body/Medium Italic"));
+  eq(it.fontName, { family: "Inter", style: "Italic" });
+  const core = readFileSync(new URL("../../../packages/core/src/typography.ts", here), "utf8");
+  for (const [k, v] of Object.entries(FIGMA_STYLE_NAMES)) assert.ok(core.includes(`${k.includes("-") ? `"${k}"` : k}: "${v}"`), `core missing ${k}`);
 });

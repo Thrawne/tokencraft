@@ -3,6 +3,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { Avatar, Badge, Button, Card, Mark, Skel, muted, text, v } from "./kit";
 import { SysIcon } from "./SysIcon";
+import { useFrame } from "./ScaledFrame";
 
 /*
  * Blog post template: a long-read article where the type system does the work.
@@ -26,13 +27,14 @@ function P({ children, style }: { children: ReactNode; style?: CSSProperties }) 
 }
 
 function Nav() {
+  const { band } = useFrame();
   return (
-    <nav style={{ height: 72, paddingInline: 64, display: "flex", alignItems: "center", gap: v("spacing-2xl"), borderBottom: `1px solid ${v("color-border")}` }}>
+    <nav style={{ height: 72, paddingInline: band === "lg" ? 64 : band === "md" ? 40 : 20, display: "flex", alignItems: "center", gap: v("spacing-2xl"), borderBottom: `1px solid ${v("color-border")}` }}>
       <span style={{ ...text("body-md"), ...fg, display: "flex", alignItems: "center", gap: v("spacing-sm"), fontWeight: 600 }}>
         <Mark size={22} />
         Orbit <span style={{ ...muted, fontWeight: 400 }}>Journal</span>
       </span>
-      <span style={{ display: "flex", gap: v("spacing-xl"), ...text("body-sm"), ...muted }}>
+      <span style={{ display: band === "sm" ? "none" : "flex", gap: v("spacing-xl"), ...text("body-sm"), ...muted }}>
         <span>Product</span>
         <span>Design</span>
         <span>Engineering</span>
@@ -46,8 +48,9 @@ function Nav() {
 
 /** Cover art made from the accent ramp: abstract, never a stock photo. */
 function Cover() {
+  const { band } = useFrame();
   return (
-    <div style={{ position: "relative", height: 380, borderRadius: v("radius-lg"), overflow: "hidden", background: v("color-accent-100") }}>
+    <div style={{ position: "relative", height: band === "sm" ? 220 : band === "md" ? 300 : 380, borderRadius: v("radius-lg"), overflow: "hidden", background: v("color-accent-100") }}>
       <span style={{ position: "absolute", left: "-6%", top: "18%", width: 420, height: 420, borderRadius: v("radius-full"), background: v("color-accent-200") }} />
       <span style={{ position: "absolute", left: "34%", top: "-30%", width: 360, height: 360, borderRadius: v("radius-full"), background: v("color-accent-300"), opacity: 0.8 }} />
       <span style={{ position: "absolute", right: "-8%", bottom: "-40%", width: 480, height: 480, borderRadius: v("radius-full"), background: v("color-accent") }} />
@@ -57,7 +60,11 @@ function Cover() {
 }
 
 export function BlogPost() {
-  const col: CSSProperties = { width: 680, marginInline: "auto" };
+  const { band } = useFrame();
+  const sm = band === "sm";
+  const gutter = band === "lg" ? 64 : band === "md" ? 40 : 20;
+  // A reading column that never runs wider than ~680px, and fills narrow canvases.
+  const col: CSSProperties = { width: `min(680px, calc(100% - ${gutter * 2}px))`, marginInline: "auto" };
   return (
     <div style={{ background: v("color-background"), paddingBottom: v("spacing-4xl") }}>
       <Nav />
@@ -80,7 +87,7 @@ export function BlogPost() {
         </span>
       </header>
 
-      <div style={{ width: 960, marginInline: "auto", marginTop: v("spacing-3xl") }}>
+      <div style={{ width: `min(960px, calc(100% - ${gutter * 2}px))`, marginInline: "auto", marginTop: v("spacing-3xl") }}>
         <Cover />
       </div>
 
@@ -154,7 +161,7 @@ export function BlogPost() {
         </div>
 
         <h6 style={{ ...text("h6"), ...muted, marginTop: v("spacing-xl"), textTransform: "uppercase", letterSpacing: "0.06em" }}>Keep reading</h6>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: v("spacing-lg") }}>
+        <div style={{ display: "grid", gridTemplateColumns: sm ? "1fr" : "1fr 1fr", gap: v("spacing-lg") }}>
           {["Choosing a type scale", "Colour ramps that hold contrast"].map((t, i) => (
             <Card key={t}>
               <div style={{ height: 96, borderRadius: v("card-inner-radius"), background: v(i ? "color-accent-200" : "color-accent-100") }} />
@@ -164,7 +171,7 @@ export function BlogPost() {
           ))}
         </div>
 
-        <Card style={{ marginTop: v("spacing-xl"), flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: v("spacing-lg") }}>
+        <Card style={{ marginTop: v("spacing-xl"), flexDirection: sm ? "column" : "row", alignItems: sm ? "stretch" : "center", justifyContent: "space-between", gap: v("spacing-lg") }}>
           <span style={{ display: "flex", flexDirection: "column", gap: v("spacing-2xs") }}>
             <span style={{ ...text("h5"), ...fg }}>Get the next essay</span>
             <span style={{ ...text("body-sm"), ...muted }}>One email a month. No spam.</span>
@@ -174,7 +181,8 @@ export function BlogPost() {
               style={{
                 ...text("body-sm"),
                 ...muted,
-                width: 220,
+                width: sm ? undefined : 220,
+                flex: sm ? 1 : undefined,
                 padding: `${v("input-padding-y")} ${v("input-padding-x")}`,
                 border: `1px solid ${v("input-border")}`,
                 borderRadius: v("input-radius"),

@@ -181,8 +181,31 @@ input[type="color"]::-moz-color-swatch {
     transform: scale(0.96);
   }
 }
+/* Menus that drop below their trigger scale from the top edge. */
+.tc-menu-down {
+  transform-origin: top center;
+}
+
+/* Section switcher: the row reveals from its left edge, where the collapsed pill sits. */
+.tc-switcher-open {
+  animation: tc-switcher-in 180ms var(--ease-out);
+}
+@keyframes tc-switcher-in {
+  from {
+    clip-path: inset(0 100% 0 0 round 10px);
+    opacity: 0.6;
+  }
+  to {
+    clip-path: inset(0 0 0 0 round 10px);
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tc-menu {
+    animation: tc-view-fade 120ms ease;
+  }
+  .tc-switcher-open {
     animation: tc-view-fade 120ms ease;
   }
 }

@@ -128,7 +128,18 @@ export function Inspector({ root }: { root: RefObject<HTMLDivElement | null> }) 
   const below = box.y < 64; // no room above: put the label under the element
   return (
     <div aria-hidden className="pointer-events-none absolute left-0 top-0 z-10" style={{ width: 0, height: 0 }}>
-      <div className="absolute rounded-[2px] outline outline-[1.5px] outline-[#008bfe]" style={{ left: box.x, top: box.y, width: box.w, height: box.h, background: "rgb(0 139 254 / 0.06)" }} />
+      <div
+        className="absolute rounded-[2px]"
+        style={{
+          left: box.x,
+          top: box.y,
+          width: box.w,
+          height: box.h,
+          // The system's own accent, so the inspector reads as part of the canvas.
+          outline: "1.5px solid var(--color-accent-600)",
+          background: "color-mix(in srgb, var(--color-accent-600) 8%, transparent)",
+        }}
+      />
       <div
         className="absolute flex max-w-[360px] flex-col gap-1 rounded-[8px] bg-[#171717] px-2 py-1.5 font-mono text-[11px] leading-4 text-white shadow-dialog"
         style={{ left: Math.max(4, Math.min(box.x, (root.current?.clientWidth ?? 9999) + (root.current?.scrollLeft ?? 0) - 364)), top: below ? box.y + box.h + 6 : box.y - 6, transform: below ? undefined : "translateY(-100%)" }}

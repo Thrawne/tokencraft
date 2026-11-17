@@ -2,7 +2,7 @@
 
 import { generateSpacing, SPACING_FULL, SPACING_PRESETS } from "@tokencraft/core";
 import { useBuilder } from "@/lib/store";
-import { AddChip, Chip, Field, GhostButton, Label, NumberInput, Segmented } from "../ui";
+import { AddChip, Chip, Field, GhostButton, Label, NumberInput, Segmented, ChangeDot } from "../ui";
 
 const SpaceIcon = () => (
   <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden>
@@ -72,7 +72,7 @@ export function SpacingPanel() {
               }
             >
               spacing-{String(v).replace(".", "_")}
-              {spacing.add.includes(v) && !generateSpacing({ ...spacing, add: [] }).includes(v) && <span aria-label="custom" className="size-1.5 rounded-full bg-[#008bfe]" />}
+              {spacing.add.includes(v) && !generateSpacing({ ...spacing, add: [] }).includes(v) && <ChangeDot label="custom" />}
             </Chip>
           ))}
           <Chip icon={<SpaceIcon />} value={SPACING_FULL}>

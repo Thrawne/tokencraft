@@ -6,16 +6,19 @@ import {
   colorFamilyName,
   generateNeutralRamp,
   generateRamp,
+  bestForeground,
   nearestPassingColor,
   type RampStep,
   type StateName,
   type TextOnColor,
 } from "@tokencraft/core";
-import { useEffect, useMemo, useState } from "react";
+import { Check, MoreHorizontal } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useBuilder } from "@/lib/store";
 import { useSystem } from "@/lib/use-system";
-import { Down, Refresh } from "../icons";
-import { AddButton, ColorInput, DarkSlider, Field, GhostButton, Label, Segmented, StepChip } from "../ui";
+import { Refresh } from "../icons";
+import { AddButton, ColorInput, DarkSlider, Field, GhostButton, StepChip } from "../ui";
 
 /** Stable empty list, so store selectors don't return a new array on every read. */
 const NONE: string[] = [];
@@ -72,32 +75,98 @@ function ContrastBadge({ role }: { role: "accent" | StateName }) {
   );
 }
 
-/** "Text on it: Auto / White / Dark". Auto picks whichever contrasts more. */
-function TextOnControl({ role }: { role: "accent" | StateName }) {
+/**
+ * ⋯ menu beside a colour field: "Text on it: Auto / White / Dark". Auto picks whichever
+ * contrasts more. Rendered in a portal because the colour field clips its overflow.
+ */
+function TextOnMenu({ role }: { role: "accent" | StateName }) {
   const value: TextOnColor = useBuilder((s) => s.config.color.textOn?.[role] ?? "auto");
   const update = useBuilder((s) => s.update);
+  const { vars } = useSystem();
+  const button = useRef<HTMLButtonElement>(null);
+  const [at, setAt] = useState<{ top: number; right: number } | null>(null);
+  const name = role === "accent" ? "accent" : STATE_LABEL[role].toLowerCase();
+
+  useEffect(() => {
+    if (!at) return;
+    const close = (e: KeyboardEvent) => e.key === "Escape" && setAt(null);
+    const away = () => setAt(null);
+    window.addEventListener("keydown", close);
+    window.addEventListener("resize", away);
+    return () => {
+      window.removeEventListener("keydown", close);
+      window.removeEventListener("resize", away);
+    };
+  }, [at]);
+
+  const open = () => {
+    const r = button.current!.getBoundingClientRect();
+    setAt((cur) => (cur ? null : { top: r.bottom + 6, right: window.innerWidth - r.right }));
+  };
+  const choose = (v: TextOnColor) => {
+    update((d) => {
+      const next = { ...d.color.textOn, [role]: v };
+      if (v === "auto") delete next[role];
+      d.color.textOn = next;
+    });
+    setAt(null);
+  };
+  const bg = vars[`--color-${role}`];
+  const options: Array<{ v: TextOnColor; label: string; help: string; fg?: string }> = [
+    // Auto previews what auto would pick, even while White or Dark is forced.
+    { v: "auto", label: "Auto", help: "Whichever contrasts more", fg: bg ? bestForeground(bg, ["#ffffff", vars["--color-neutral-900"]!]) : undefined },
+    { v: "white", label: "White", help: "Always white text", fg: "#ffffff" },
+    { v: "dark", label: "Dark", help: "Always dark text", fg: vars["--color-neutral-900"] },
+  ];
+
   return (
-    <div className="flex items-center justify-between gap-3">
-      <span className="shrink-0 text-[13px] tracking-[-0.01em] text-g-500">Text on it</span>
-      <div className="w-[216px]">
-        <Segmented
-          label={`Text on ${role === "accent" ? "accent" : STATE_LABEL[role].toLowerCase()}`}
-          value={value}
-          options={[
-            { value: "auto", label: "Auto" },
-            { value: "white", label: "White" },
-            { value: "dark", label: "Dark" },
-          ]}
-          onChange={(v) =>
-            update((d) => {
-              const next = { ...d.color.textOn, [role]: v };
-              if (v === "auto") delete next[role];
-              d.color.textOn = next;
-            })
-          }
-        />
-      </div>
-    </div>
+    <>
+      <button
+        ref={button}
+        type="button"
+        onClick={open}
+        aria-haspopup="menu"
+        aria-expanded={Boolean(at)}
+        aria-label={`Text on ${name}: ${value}`}
+        title={`Text on ${name}`}
+        className="tc-press -mr-1 flex size-6 shrink-0 items-center justify-center rounded-[6px] text-g-400 hover:bg-g-50 hover:text-g-900"
+      >
+        <MoreHorizontal size={16} />
+      </button>
+      {at &&
+        createPortal(
+          <>
+            <button aria-hidden tabIndex={-1} className="fixed inset-0 z-40 cursor-default" onClick={() => setAt(null)} />
+            <div
+              role="menu"
+              aria-label={`Text on ${name}`}
+              className="tc-menu fixed z-50 flex w-60 origin-top-right flex-col rounded-[12px] bg-white p-1 shadow-dialog"
+              style={{ top: at.top, right: at.right }}
+            >
+              <span className="px-2 pb-1 pt-1.5 text-[12px] text-g-400">Text on {name}</span>
+              {options.map((o) => (
+                <button
+                  key={o.v}
+                  role="menuitemradio"
+                  aria-checked={value === o.v}
+                  onClick={() => choose(o.v)}
+                  className="tc-press flex items-center gap-2.5 rounded-[8px] px-2 py-1.5 text-left hover:bg-g-50"
+                >
+                  <span aria-hidden className="flex size-7 shrink-0 items-center justify-center rounded-[6px] text-[13px] font-semibold" style={{ background: bg, color: o.fg }}>
+                    Aa
+                  </span>
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="text-[14px] leading-5 text-g-900">{o.label}</span>
+                    <span className="truncate text-[12px] leading-4 text-g-400">{o.help}</span>
+                  </span>
+                  {value === o.v && <Check size={14} className="shrink-0 text-g-900" />}
+                </button>
+              ))}
+            </div>
+          </>,
+          document.body,
+        )}
+    </>
   );
 }
 
@@ -187,35 +256,38 @@ function resetOverrides(prefix: string) {
 }
 
 /** Chevron inside the state's hex field that switches which state is shown. */
-function StatePicker({ value, onChange }: { value: StateName; onChange: (s: StateName) => void }) {
+/**
+ * All four states in view, each with its colour dot: pick one to edit it below.
+ * (Was a chevron inside the colour field, where the field's clipping hid its menu.)
+ */
+function StateTabs({ value, onChange }: { value: StateName; onChange: (s: StateName) => void }) {
   const states = useBuilder((s) => s.config.color.states);
-  const [open, setOpen] = useState(false);
+  const { contrast } = useSystem();
+  // Track 12 → 2px → items 10 (concentric), like the other segmented controls.
   return (
-    <span className="relative -mr-1.5 flex">
-      <button aria-label="Choose state" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex size-6 items-center justify-center rounded-[6px] text-g-400 hover:bg-g-50 hover:text-g-900">
-        <Down size={16} />
-      </button>
-      {open && (
-        <>
-          <button aria-hidden tabIndex={-1} className="fixed inset-0 z-20 cursor-default" onClick={() => setOpen(false)} />
-          <ul role="menu" className="tc-menu absolute right-0 top-8 z-30 w-40 rounded-[12px] bg-white p-1 shadow-dialog">
-            {STATE_NAMES.map((s) => (
-              <li key={s}>
-                <button
-                  role="menuitemradio"
-                  aria-checked={s === value}
-                  onClick={() => (onChange(s), setOpen(false))}
-                  className={`flex w-full items-center gap-2 rounded-[8px] px-2 py-1.5 text-left text-[14px] hover:bg-g-50 ${s === value ? "text-g-900" : "text-g-600"}`}
-                >
-                  <span className="size-3 rounded-full" style={{ background: states[s] }} />
-                  {STATE_LABEL[s]}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-    </span>
+    <div role="tablist" aria-label="State colour" className="flex rounded-[12px] bg-g-50 p-0.5">
+      {STATE_NAMES.map((s) => {
+        const on = s === value;
+        const failing = contrast.some((c) => c.background === s && !c.passes);
+        return (
+          <button
+            key={s}
+            role="tab"
+            aria-selected={on}
+            onClick={() => onChange(s)}
+            title={failing ? `${STATE_LABEL[s]}: text on it misses AA` : STATE_LABEL[s]}
+            className={`tc-press flex h-8 min-w-0 flex-auto items-center justify-center gap-1.5 rounded-[10px] px-2 text-[13px] tracking-[-0.01em] ${
+              on ? "bg-white text-g-900 shadow-btn" : "text-g-500 hover:text-g-900"
+            }`}
+          >
+            <span className="relative size-2.5 shrink-0 rounded-full" style={{ background: states[s] }}>
+              {failing && <span aria-hidden className="absolute -right-1 -top-1 size-1.5 rounded-full bg-warn ring-2 ring-g-50" />}
+            </span>
+            <span className="truncate">{STATE_LABEL[s]}</span>
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
@@ -240,9 +312,14 @@ export function ColorPanel() {
         aside={hasOverrides("accent") && <GhostButton onClick={() => resetOverrides("accent")}>Reset edits</GhostButton>}
       >
         <div className="flex flex-col gap-2">
-          <ColorInput value={color.accent} onChange={(v) => update((d) => void (d.color.accent = v))} label="Accent colour" trailing={<ContrastBadge role="accent" />} />
+          <ColorInput value={color.accent} onChange={(v) => update((d) => void (d.color.accent = v))} label="Accent colour" trailing={
+              <>
+                <ContrastBadge role="accent" />
+                <TextOnMenu role="accent" />
+              </>
+            }
+          />
           <ContrastWarning role="accent" />
-          <TextOnControl role="accent" />
         </div>
         <ScaleChips name="accent" family={colorFamilyName(color.accent)} ramp={accent.ramp} anchor={accent.anchor} />
       </Field>
@@ -271,7 +348,7 @@ export function ColorPanel() {
         aside={hasOverrides(state) && <GhostButton onClick={() => resetOverrides(state)}>Reset edits</GhostButton>}
       >
         <div className="flex flex-col gap-2">
-          <Label>{STATE_LABEL[state]}</Label>
+          <StateTabs value={state} onChange={setState} />
           <ColorInput
             value={color.states[state]}
             onChange={(v) => update((d) => void (d.color.states[state] = v))}
@@ -279,12 +356,11 @@ export function ColorPanel() {
             trailing={
               <>
                 <ContrastBadge role={state} />
-                <StatePicker value={state} onChange={setState} />
+                <TextOnMenu role={state} />
               </>
             }
           />
           <ContrastWarning role={state} />
-          <TextOnControl role={state} />
         </div>
         <ScaleChips name={state} family={colorFamilyName(color.states[state])} ramp={stateRamp.ramp} anchor={stateRamp.anchor} />
       </Field>

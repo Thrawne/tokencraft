@@ -2,6 +2,7 @@
 
 import { SysIcon } from "./SysIcon";
 import type { CSSProperties, ReactNode } from "react";
+import { useFrame } from "./ScaledFrame";
 import { Mark, Skel, muted, text, v, type State } from "./kit";
 
 /*
@@ -117,10 +118,21 @@ const FIGURES: Array<[string, string, string, State]> = [
 ];
 
 function Figures() {
+  const { band } = useFrame();
+  // Five figures when wide, four at medium, a 2-up grid when narrow.
+  const shown = band === "lg" ? FIGURES : FIGURES.filter((_, i) => i !== 3);
   return (
-    <div style={{ display: "flex", gap: v("spacing-xl"), padding: `40px 20px`, borderBottom: `1px solid ${v("color-neutral-100")}` }}>
-      {FIGURES.map(([label, value, change, state], i) => (
-        <div key={i} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: v("spacing-xs") }}>
+    <div
+      style={{
+        display: band === "sm" ? "grid" : "flex",
+        gridTemplateColumns: "1fr 1fr",
+        gap: v("spacing-xl"),
+        padding: band === "sm" ? "24px 20px" : `40px 20px`,
+        borderBottom: `1px solid ${v("color-neutral-100")}`,
+      }}
+    >
+      {shown.map(([label, value, change, state], i) => (
+        <div key={i} style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: v("spacing-xs") }}>
           <span style={{ ...text("body-sm"), fontWeight: 400, ...muted }}>{label}</span>
           <span style={{ ...text("h4"), fontWeight: medium, color: v("color-foreground"), fontVariantNumeric: "tabular-nums" }}>{value}</span>
           <Change state={state}>{change}</Change>
@@ -264,7 +276,10 @@ const COLS: Array<[string, CSSProperties]> = [
 ];
 
 function PromptsTable() {
-  const cell = (i: number): CSSProperties => ({ ...COLS[i]![1], padding: `0 ${v("spacing-lg")}`, display: "flex", alignItems: "center" });
+  const { band } = useFrame();
+  // Columns drop off as the canvas narrows: Personas first, then Branding.
+  const hidden = (i: number) => (band === "sm" && (i === 1 || i === 3)) || (band === "md" && i === 3);
+  const cell = (i: number): CSSProperties => ({ ...COLS[i]![1], padding: `0 ${v("spacing-lg")}`, display: hidden(i) ? "none" : "flex", alignItems: "center" });
   return (
     <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", overflow: "hidden" }}>
       <div style={{ height: 48, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "space-between", padding: `0 ${v("spacing-lg")}`, borderBottom: `1px solid ${v("color-neutral-100")}` }}>
@@ -299,9 +314,10 @@ function PromptsTable() {
 }
 
 export function Dashboard() {
+  const { band } = useFrame();
   return (
     <div style={{ height: "100%", display: "flex", overflow: "hidden", background: v("color-background"), color: v("color-foreground") }}>
-      <Sidebar />
+      {band !== "sm" && <Sidebar />}
       <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
         <TopBar />
         <Figures />

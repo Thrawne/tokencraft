@@ -2,6 +2,7 @@
 
 import { SysIcon } from "./SysIcon";
 import type { CSSProperties, ReactNode } from "react";
+import { useFrame, type Band } from "./ScaledFrame";
 import { AreaChart, Avatar, Badge, Button, Card, Mark, Skel, fadeFoot, muted, text, v } from "./kit";
 
 /*
@@ -11,24 +12,28 @@ import { AreaChart, Avatar, Badge, Button, Card, Mark, Skel, fadeFoot, muted, te
  * one satellite straddling it, real words only where the story is.
  */
 
-const page: CSSProperties = { paddingInline: 64 };
+/** Page gutter per canvas band: the template reflows like a real site. */
+const gutter = (b: Band) => (b === "lg" ? 64 : b === "md" ? 40 : 20);
+const usePage = (): CSSProperties => ({ paddingInline: gutter(useFrame().band) });
 const W = (n: number) => ({ width: n, height: n, flexShrink: 0 }) as CSSProperties;
 
 function Nav() {
+  const page = usePage();
+  const { band } = useFrame();
   return (
     <nav style={{ ...page, height: 72, display: "flex", alignItems: "center", gap: v("spacing-2xl") }}>
       <span style={{ ...text("body-md"), display: "flex", alignItems: "center", gap: v("spacing-sm"), fontWeight: 600, color: v("color-foreground") }}>
         <Mark size={22} />
         Orbit
       </span>
-      <span style={{ display: "flex", gap: v("spacing-xl"), ...text("body-sm"), ...muted }}>
+      <span style={{ display: band === "sm" ? "none" : "flex", gap: v("spacing-xl"), ...text("body-sm"), ...muted }}>
         <span>Product</span>
         <span>Customers</span>
         <span>Pricing</span>
         <span>Docs</span>
       </span>
       <span style={{ marginLeft: "auto", display: "flex", gap: v("spacing-sm") }}>
-        <Button variant="ghost">Sign in</Button>
+        {band !== "sm" && <Button variant="ghost">Sign in</Button>}
         <Button>Get started</Button>
       </span>
     </nav>
@@ -37,11 +42,12 @@ function Nav() {
 
 /** The hero window: a simplified Orbit app, cropped by the plate. */
 function HeroWindow() {
+  const { band } = useFrame();
   return (
     <div
       style={{
         position: "absolute",
-        left: 120,
+        left: band === "lg" ? 120 : band === "md" ? 64 : 20,
         top: 56,
         width: 1040,
         height: 600,
@@ -60,7 +66,7 @@ function HeroWindow() {
         ))}
       </div>
       <div style={{ flex: 1, display: "flex", minHeight: 0 }}>
-        <div style={{ width: 196, padding: v("spacing-lg"), borderRight: `1px solid ${v("color-border")}`, display: "flex", flexDirection: "column", gap: v("spacing-md") }}>
+        <div style={{ width: 196, flexShrink: 0, padding: v("spacing-lg"), borderRight: `1px solid ${v("color-border")}`, display: band === "sm" ? "none" : "flex", flexDirection: "column", gap: v("spacing-md") }}>
           <Skel w={88} h={10} tone="mid" />
           {[96, 72, 108, 64, 84].map((w, i) => (
             <span key={i} style={{ display: "flex", alignItems: "center", gap: v("spacing-sm") }}>
@@ -98,11 +104,13 @@ function HeroWindow() {
 
 /** Satellite: a small card straddling the plate's lower-left edge. */
 function Satellite() {
+  const { band } = useFrame();
+  if (band === "sm") return null;
   return (
     <div
       style={{
         position: "absolute",
-        left: 40,
+        left: band === "lg" ? 40 : 20,
         top: 372,
         width: 300,
         background: v("color-background"),
@@ -138,8 +146,10 @@ function Satellite() {
 }
 
 function Hero() {
+  const page = usePage();
+  const { band } = useFrame();
   return (
-    <section style={{ ...page, paddingTop: 72, display: "flex", flexDirection: "column", gap: v("spacing-xl") }}>
+    <section style={{ ...page, paddingTop: band === "sm" ? 40 : 72, display: "flex", flexDirection: "column", gap: v("spacing-xl") }}>
       <span
         style={{
           ...text("body-xs"),
@@ -174,7 +184,7 @@ function Hero() {
         style={{
           position: "relative",
           marginTop: v("spacing-2xl"),
-          height: 560,
+          height: band === "lg" ? 560 : band === "md" ? 460 : 320,
           borderRadius: v("radius-lg"),
           background: `linear-gradient(160deg, ${v("color-accent-50")}, ${v("color-neutral-100")})`,
           overflow: "hidden",
@@ -188,11 +198,14 @@ function Hero() {
 }
 
 function Logos() {
+  const page = usePage();
+  const { band } = useFrame();
+  const sm = band === "sm";
   return (
-    <section style={{ ...page, paddingBlock: 56, display: "flex", alignItems: "center", gap: 48 }}>
+    <section style={{ ...page, paddingBlock: sm ? 40 : 56, display: "flex", flexDirection: sm ? "column" : "row", alignItems: sm ? "flex-start" : "center", gap: sm ? 20 : 48 }}>
       <span style={{ ...text("body-sm"), ...muted, flexShrink: 0 }}>Trusted by teams at</span>
-      <span style={{ flex: 1, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        {[84, 64, 96, 72, 88, 68].map((w, i) => (
+      <span style={{ flex: 1, alignSelf: "stretch", display: "flex", flexWrap: "wrap", rowGap: 16, columnGap: 24, justifyContent: "space-between", alignItems: "center" }}>
+        {[84, 64, 96, 72, 88, 68].slice(0, band === "lg" ? 6 : band === "md" ? 4 : 6).map((w, i) => (
           <span key={i} style={{ display: "flex", alignItems: "center", gap: 8, opacity: 0.9 }}>
             <Skel w={18} h={18} tone="mid" />
             <Skel w={w} h={10} tone="mid" />
@@ -217,13 +230,15 @@ function Feature({ icon, title, body, children }: { icon: ReactNode; title: stri
 }
 
 function Features() {
+  const page = usePage();
+  const { band } = useFrame();
   return (
-    <section style={{ ...page, paddingBlock: 64, display: "flex", flexDirection: "column", gap: v("spacing-2xl") }}>
+    <section style={{ ...page, paddingBlock: band === "sm" ? 40 : 64, display: "flex", flexDirection: "column", gap: v("spacing-2xl") }}>
       <div style={{ display: "flex", flexDirection: "column", gap: v("spacing-md"), maxWidth: 620 }}>
         <span style={{ ...text("body-sm"), color: v("color-accent-text") }}>Why Orbit</span>
         <h2 style={{ ...text("h2"), color: v("color-foreground") }}>Everything a launch needs, nothing it doesn’t</h2>
       </div>
-      <div style={{ display: "flex", gap: v("spacing-xl") }}>
+      <div style={{ display: "flex", flexDirection: band === "sm" ? "column" : "row", gap: band === "lg" ? v("spacing-xl") : v("spacing-lg") }}>
         <Feature icon={<SysIcon name="layers" style={W(16)} />} title="Plans that stay current" body="Roadmaps update themselves as work moves, so nobody chases status.">
           {(
             [
@@ -258,8 +273,10 @@ function Features() {
 }
 
 function Stats() {
+  const page = usePage();
+  const { band } = useFrame();
   return (
-    <section style={{ ...page, paddingBlock: 48, display: "flex", gap: v("spacing-xl") }}>
+    <section style={{ ...page, paddingBlock: 48, display: "flex", flexDirection: band === "sm" ? "column" : "row", gap: v("spacing-xl") }}>
       {[
         ["12k+", "teams shipping with Orbit"],
         ["3.4×", "faster from plan to launch"],
@@ -275,9 +292,12 @@ function Stats() {
 }
 
 function Cta() {
+  const page = usePage();
+  const { band } = useFrame();
+  const sm = band === "sm";
   return (
     <section style={{ ...page, paddingBlock: 48 }}>
-      <div style={{ borderRadius: v("radius-lg"), background: v("color-accent"), padding: 56, display: "flex", alignItems: "center", justifyContent: "space-between", gap: v("spacing-2xl"), overflow: "hidden", position: "relative" }}>
+      <div style={{ borderRadius: v("radius-lg"), background: v("color-accent"), padding: sm ? 28 : band === "md" ? 40 : 56, display: "flex", flexDirection: sm ? "column" : "row", alignItems: sm ? "flex-start" : "center", justifyContent: "space-between", gap: v("spacing-2xl"), overflow: "hidden", position: "relative" }}>
         <div style={{ display: "flex", flexDirection: "column", gap: v("spacing-md"), maxWidth: 560 }}>
           <h2 style={{ ...text("h2"), color: v("color-accent-foreground") }}>Your next launch, calmer</h2>
           <p style={{ ...text("body-md"), color: v("color-accent-foreground"), opacity: 0.8 }}>Free for teams up to five. No card needed.</p>
@@ -294,8 +314,10 @@ function Cta() {
 }
 
 function Footer() {
+  const page = usePage();
+  const { band } = useFrame();
   return (
-    <footer style={{ ...page, paddingBlock: 56, display: "flex", gap: 64, ...fadeFoot(40) }}>
+    <footer style={{ ...page, paddingBlock: 56, display: "flex", flexWrap: "wrap", gap: band === "lg" ? 64 : 40, ...fadeFoot(40) }}>
       <span style={{ display: "flex", flexDirection: "column", gap: v("spacing-md"), width: 240 }}>
         <span style={{ ...text("body-md"), display: "flex", alignItems: "center", gap: v("spacing-sm"), fontWeight: 600 }}>
           <Mark size={18} />

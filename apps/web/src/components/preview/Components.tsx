@@ -4,6 +4,7 @@ import { SysIcon } from "./SysIcon";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { PersonaCell, StatusBadge } from "./Dashboard";
 import { muted, text, v } from "./kit";
+import { useFrame } from "./ScaledFrame";
 
 /*
  * Components board — rebuilt from the TokenCraft Figma design (file 92PtXj…, node 1021:25867).
@@ -678,8 +679,10 @@ function ReportIssue() {
 /* ── Board ──────────────────────────────────────────────────────── */
 
 export function Components() {
+  const { band } = useFrame();
+  // Two columns when wide; one column below that, like a responsive component gallery.
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "609fr 779fr", gap: v("spacing-md"), padding: v("spacing-md"), background: v("color-background"), alignItems: "start" }}>
+    <div style={{ display: "grid", gridTemplateColumns: band === "lg" ? "609fr 779fr" : "minmax(0, 1fr)", gap: v("spacing-md"), padding: v("spacing-md"), background: v("color-background"), alignItems: "start" }}>
       <div style={{ display: "flex", flexDirection: "column", gap: v("spacing-md") }}>
         <TotalRevenue />
         <UpgradeSubscription />
@@ -691,7 +694,7 @@ export function Components() {
         <DateRange />
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: v("spacing-md") }}>
-        <div style={{ display: "flex", gap: v("spacing-md") }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: v("spacing-md") }}>
           <MiniCalendar />
           <MoveGoal />
         </div>

@@ -2,48 +2,13 @@
 
 import { slugify, toSkillFiles, type DesignSystem } from "@tokencraft/core";
 import { strToU8, zipSync } from "fflate";
-import { Check, Copy, Download, FolderOpen, Unplug } from "lucide-react";
+import { Download, FolderOpen, Unplug } from "lucide-react";
 import { useState } from "react";
+import { Body, Bullet, CopyRow, ExportSection, Mono, primaryButton, secondaryButton } from "./export-ui";
 import { connectFolder, disconnectFolder, mirrorAll, reconnectFolder, useClaudeFolder } from "@/lib/claude-folder";
 
 /** Where the connector lives. Set NEXT_PUBLIC_TOKENCRAFT_MCP_PATH in .env.local for a real path. */
 const MCP_PATH = process.env.NEXT_PUBLIC_TOKENCRAFT_MCP_PATH || "/path/to/tokencraft/packages/mcp/index.mjs";
-
-function CopyRow({ value }: { value: string }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <div className="flex items-stretch overflow-hidden rounded-[10px] border border-g-100 bg-g-25">
-      <code className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap px-3 py-2.5 font-mono text-[12px] leading-[18px] text-g-900">{value}</code>
-      <button
-        onClick={async () => {
-          try {
-            await navigator.clipboard.writeText(value);
-            setCopied(true);
-            setTimeout(() => setCopied(false), 1600);
-          } catch {
-            /* clipboard blocked */
-          }
-        }}
-        className="tc-press flex shrink-0 items-center gap-1.5 border-l border-g-100 px-3 text-[13px] text-g-600 hover:bg-raised hover:text-g-900"
-      >
-        {copied ? <Check size={14} className="text-pass" /> : <Copy size={14} />}
-        {copied ? "Copied" : "Copy"}
-      </button>
-    </div>
-  );
-}
-
-function Step({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
-  return (
-    <section className="flex gap-3">
-      <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-g-50 text-[12px] tabular-nums text-g-600">{n}</span>
-      <div className="flex min-w-0 flex-1 flex-col gap-2.5 pt-0.5">
-        <h3 className="text-[14px] font-semibold tracking-[-0.02em] text-g-900">{title}</h3>
-        {children}
-      </div>
-    </section>
-  );
-}
 
 function downloadSkill(system: DesignSystem) {
   const dir = `${slugify(system.name)}-design-system`;
@@ -80,74 +45,79 @@ export function ClaudePanel({ system }: { system: DesignSystem }) {
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-6 py-5">
-      <p className="text-[14px] leading-5 tracking-[-0.01em] text-g-600">
-        Connect once and Claude can list and load <em>every</em> system you make here, always the latest save. No skill per project.
-      </p>
+    <>
+      <ExportSection title="Create a connector" description="Connect once and Claude can list and load every system you make here, always the latest save. Follow the steps below.">
+        <Bullet title="Keep a folder in sync">
+          {state === "unsupported" && <Body className="!text-warn">Folder sync needs Chrome or Edge. In this browser, use the Skill download below.</Body>}
+          {(state === "none" || state === "error") && (
+            <>
+              <Body>
+                Create a folder named <Mono>TokenCraft</Mono> in your home folder and choose it. Every save writes one file per system into it, replacing the last version.
+              </Body>
+              <div className="pt-2">
+                <button disabled={busy} onClick={() => run(connectFolder)} className={`${primaryButton} !rounded-[12px] !px-3`}>
+                  <FolderOpen size={16} /> Choose folder…
+                </button>
+              </div>
+            </>
+          )}
+          {state === "needs-permission" && (
+            <>
+              <Body>The browser needs your OK again to write to “{folder}”.</Body>
+              <div className="pt-2">
+                <button disabled={busy} onClick={() => run(reconnectFolder)} className={secondaryButton}>
+                  <FolderOpen size={16} /> Allow access to “{folder}”
+                </button>
+              </div>
+            </>
+          )}
+          {state === "connected" && (
+            <div className="flex items-center justify-between gap-3 rounded-[10px] bg-g-25 py-1.5 pl-3 pr-1.5">
+              <span className="flex min-w-0 items-center gap-2 text-[14px] text-g-500">
+                <span className="size-2 shrink-0 rounded-full bg-pass" />
+                <span className="truncate">
+                  Syncing to <Mono>{folder}</Mono>
+                  {lastWrite && <span className="text-g-400"> · last write {new Date(lastWrite).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>}
+                </span>
+              </span>
+              <span className="flex shrink-0 gap-1">
+                <button onClick={() => run(async () => setNote(`Wrote ${await mirrorAll()} system(s).`))} className="tc-press h-7 rounded-[6px] px-2 text-[13px] text-g-600 hover:bg-raised hover:text-g-900">
+                  Sync all now
+                </button>
+                <button onClick={() => run(disconnectFolder)} className="tc-press flex h-7 items-center gap-1 rounded-[6px] px-2 text-[13px] text-g-600 hover:bg-raised hover:text-g-900">
+                  <Unplug size={13} /> Disconnect
+                </button>
+              </span>
+            </div>
+          )}
+          {note && <Body className="!text-[13px]">{note}</Body>}
+        </Bullet>
 
-      <Step n={1} title="Keep a folder in sync">
-        {state === "unsupported" && (
-          <p className="text-[13px] text-warn">Folder sync needs Chrome or Edge. In this browser, use the Skill download in step 3.</p>
-        )}
-        {(state === "none" || state === "error") && (
-          <>
-            <p className="text-[13px] leading-5 text-g-500">
-              Create a folder named <span className="font-mono text-g-900">TokenCraft</span> in your home folder and choose it. Every save writes one file per system into it, replacing the last version.
-            </p>
-            <button
-              disabled={busy}
-              onClick={() => run(connectFolder)}
-              className="tc-press flex h-8 w-fit items-center gap-2 rounded-[12px] bg-ink px-3 text-[14px] text-paper disabled:opacity-60"
-            >
-              <FolderOpen size={16} /> Choose folder…
-            </button>
-          </>
-        )}
-        {state === "needs-permission" && (
-          <>
-            <p className="text-[13px] text-g-500">The browser needs your OK again to write to “{folder}”.</p>
-            <button disabled={busy} onClick={() => run(reconnectFolder)} className="tc-press flex h-8 w-fit items-center gap-2 rounded-[10px] border border-g-150 bg-field px-3 text-[14px] text-g-900">
-              <FolderOpen size={16} /> Allow access to “{folder}”
-            </button>
-          </>
-        )}
-        {state === "connected" && (
-          <div className="flex items-center justify-between gap-3 rounded-[10px] bg-g-25 px-3 py-2.5">
-            <span className="flex items-center gap-2 text-[13px] text-g-600">
-              <span className="size-2 rounded-full bg-pass" />
-              Syncing to <span className="font-mono text-g-900">{folder}</span>
-              {lastWrite && <span className="text-g-400">· last write {new Date(lastWrite).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>}
-            </span>
-            <span className="flex gap-1">
-              <button onClick={() => run(async () => setNote(`Wrote ${await mirrorAll()} system(s).`))} className="tc-press h-7 rounded-[8px] px-2 text-[12px] text-g-600 hover:bg-raised hover:text-g-900">
-                Sync all now
-              </button>
-              <button onClick={() => run(disconnectFolder)} className="tc-press flex h-7 items-center gap-1 rounded-[8px] px-2 text-[12px] text-g-600 hover:bg-raised hover:text-g-900">
-                <Unplug size={13} /> Disconnect
-              </button>
-            </span>
+        <Bullet title="Add the connector to Claude Code (once)">
+          <Body>Run this in a terminal. It points Claude at the folder above.</Body>
+          <div className="py-2">
+            <CopyRow value={command} />
           </div>
-        )}
-        {note && <p className="text-[12px] text-g-500">{note}</p>}
-      </Step>
+          <Body>
+            Then ask Claude, e.g. “Build the settings page with the {system.name} design system.” To pin a project to a system, add a <Mono>.tokencraft</Mono> file containing{" "}
+            <Mono>system: {system.name}</Mono>.
+          </Body>
+        </Bullet>
+      </ExportSection>
 
-      <Step n={2} title="Add the connector to Claude Code (once)">
-        <p className="text-[13px] leading-5 text-g-500">Run this in a terminal. It points Claude at the folder above.</p>
-        <CopyRow value={command} />
-        <p className="text-[13px] leading-5 text-g-500">
-          Then ask Claude, e.g. <span className="text-g-900">“Build the settings page with the {system.name} design system.”</span> To pin a project to a system, add a{" "}
-          <span className="font-mono text-g-900">.tokencraft</span> file containing <span className="font-mono text-g-900">system: {system.name}</span>.
-        </p>
-      </Step>
-
-      <Step n={3} title="Or download a Skill">
-        <p className="text-[13px] leading-5 text-g-500">
-          A portable copy of just this system: SKILL.md (the usage guide) plus tokens.css, tailwind.css and tokens.json. Upload it in Claude’s Skills settings. It won’t update when you edit.
-        </p>
-        <button onClick={() => downloadSkill(system)} className="tc-press flex h-8 w-fit items-center gap-2 rounded-[10px] border border-g-150 bg-field px-3 text-[14px] text-g-900 hover:bg-g-25">
-          <Download size={16} /> Download {slugify(system.name)}-design-system.zip
-        </button>
-      </Step>
-    </div>
+      <ExportSection
+        title="Download as a Skill"
+        description="A portable copy of just this system: SKILL.md (the usage guide) plus tokens.css, tailwind.css and tokens.json. Upload it in Claude’s Skills settings. It won’t update when you edit."
+      >
+        <Bullet title="Download the Skill">
+          <Body>One .zip, ready to upload as it is. Download it again after you make changes.</Body>
+          <div className="pt-2">
+            <button onClick={() => downloadSkill(system)} className={secondaryButton}>
+              <Download size={16} /> Download {slugify(system.name)}-design-system
+            </button>
+          </div>
+        </Bullet>
+      </ExportSection>
+    </>
   );
 }

@@ -1,12 +1,12 @@
 "use client";
 
-import { extractFromPixels, generateNeutralRamp, STATE_NAMES, type Extraction, type Finding, type SystemConfig } from "@tokencraft/core";
-import { ArrowLeft, Check, Globe, ImageIcon, Loader2, Upload, X } from "lucide-react";
+import { extractFromPixels, generateNeutralRamp, IMPORT_ACCEPT, importKindLabel, importTokenFile, STATE_NAMES, type Extraction, type Finding, type SystemConfig } from "@tokencraft/core";
+import { ArrowLeft, Braces, Check, Globe, ImageIcon, Loader2, Upload, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { startSystem } from "@/lib/new-system";
 import { useGoogleFonts } from "@/lib/use-system";
 
-type Source = "site" | "image";
+type Source = "site" | "image" | "file";
 interface Result {
   name: string;
   source: string;
@@ -34,10 +34,20 @@ async function readImage(file: File): Promise<Uint8ClampedArray> {
   }
 }
 
+/** Google Fonts family names, so imported fonts that aren't on Google stay local. */
+let googleFonts: Promise<Set<string>> | null = null;
+const loadGoogleFonts = () =>
+  (googleFonts ??= fetch("/api/fonts")
+    .then((r) => (r.ok ? (r.json() as Promise<Array<{ family: string }>>) : []))
+    .then((list) => new Set(list.map((f) => f.family.toLowerCase())))
+    .catch(() => new Set<string>()));
+
+const isTokenFile = (f: File) => /\.(json|css)$/i.test(f.name) || f.type === "application/json" || f.type === "text/css";
+
 const titleCase = (s: string) => s.replace(/\.[a-z0-9]+$/i, "").replace(/[-_]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()).trim();
 
 /**
- * "From a website or image": read an existing brand, show what was found (and what fell
+ * "Import an existing brand": read a website, an image or a token file, show what was found (and what fell
  * back to defaults), let the user swap the accent, then create the system.
  */
 export function ExtractDialog({ onBack, onClose }: { onBack: () => void; onClose: () => void }) {
@@ -74,9 +84,26 @@ export function ExtractDialog({ onBack, onClose }: { onBack: () => void; onClose
     }
   };
 
+  const readTokens = async (f: File) => {
+    setBusy(true);
+    setError(null);
+    try {
+      const google = await loadGoogleFonts();
+      const r = importTokenFile(await f.text(), f.name, google.size ? { isGoogleFont: (n) => google.has(n.toLowerCase()) } : {});
+      const what = r.kind === "tokencraft" ? importKindLabel(r.kind) : `${importKindLabel(r.kind)}, ${r.tokenCount} tokens`;
+      setResult({ name: r.name, source: `${f.name} (${what})`, extraction: r.extraction });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn’t read that file.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /** Images give colours; token files (.json, .css) give the whole system. Either tab takes either. */
   const readFile = async (f: File | undefined) => {
     if (!f) return;
-    if (!f.type.startsWith("image/")) return setError("That isn’t an image. Try a PNG, JPG, SVG or WebP.");
+    if (isTokenFile(f)) return readTokens(f);
+    if (!f.type.startsWith("image/")) return setError(source === "file" ? "That isn’t a token file. Try a .json or .css file." : "That isn’t an image. Try a PNG, JPG, SVG or WebP.");
     setBusy(true);
     setError(null);
     try {
@@ -113,7 +140,7 @@ export function ExtractDialog({ onBack, onClose }: { onBack: () => void; onClose
             <p className="text-help text-ink/64">
               {result
                 ? `From ${result.source}. Anything we couldn’t find uses our defaults; you can change all of it in the builder.`
-                : "Read the colours, fonts, corners and spacing from a live website, or the colours from a logo or screenshot."}
+                : "Read the colours, fonts, corners and spacing from a live website or a token file, or the colours from a logo or screenshot."}
             </p>
           </div>
           <button onClick={onClose} aria-label="Close" className="tc-press -mr-2 -mt-1 flex size-8 shrink-0 items-center justify-center rounded-chip text-ink/50 hover:bg-ink/[0.05] hover:text-ink">
@@ -130,6 +157,7 @@ export function ExtractDialog({ onBack, onClose }: { onBack: () => void; onClose
                 [
                   ["site", "Website", <Globe key="g" size={14} />],
                   ["image", "Image", <ImageIcon key="i" size={14} />],
+                  ["file", "Token file", <Braces key="f" size={14} />],
                 ] as const
               ).map(([id, label, icon]) => (
                 <button
@@ -180,9 +208,25 @@ export function ExtractDialog({ onBack, onClose }: { onBack: () => void; onClose
                 }`}
               >
                 {busy ? <Loader2 size={20} className="animate-spin" /> : <Upload size={20} />}
-                <span className="text-ui text-ink">Drop a logo, screenshot or moodboard</span>
-                <span>or click to choose one. It stays on your computer.</span>
-                <input ref={file} type="file" accept="image/*" hidden onChange={(e) => void readFile(e.target.files?.[0])} />
+                {source === "file" ? (
+                  <>
+                    <span className="text-ui text-ink">Drop a token file</span>
+                    <span className="max-w-[400px] text-balance">W3C design tokens, Tokens Studio, a shadcn theme, CSS variables or a TokenCraft export. It stays on your computer.</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="text-ui text-ink">Drop a logo, screenshot or moodboard</span>
+                    <span>or click to choose one. It stays on your computer.</span>
+                  </>
+                )}
+                <input
+                  key={source}
+                  ref={file}
+                  type="file"
+                  accept={source === "file" ? IMPORT_ACCEPT : "image/*"}
+                  hidden
+                  onChange={(e) => void readFile(e.target.files?.[0])}
+                />
               </button>
             )}
 

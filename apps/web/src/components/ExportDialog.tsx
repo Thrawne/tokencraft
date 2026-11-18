@@ -1,47 +1,49 @@
 "use client";
 
 import { exportSystem, updateSystem, type DTCGValueFormat, type ExportFormat } from "@tokencraft/core";
-import { Check, Copy, Download, X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Braces, Check, Copy, Hash } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type ComponentType, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { download } from "@/lib/download";
 import { useBuilder } from "@/lib/store";
 import { ClaudePanel } from "./ClaudePanel";
+import { primaryButton, secondaryButton, useCopy } from "./export-ui";
 import { FigmaPanel } from "./FigmaPanel";
-import { GuidelinesPanel } from "./GuidelinesPanel";
+import { BrandClaude, BrandFigma, BrandShadcn, BrandTailwind, Close, CodeLine, Download2 } from "./icons";
 import { ShadcnPanel } from "./ShadcnPanel";
 
-type Choice = ExportFormat | "claude" | "figma" | "guidelines" | "shadcn";
+type Tab = "claude" | "figma" | "code" | "shadcn";
 
-const FORMATS: Array<{ id: Choice; title: string; body: string }> = [
-  { id: "claude", title: "Claude", body: "Connect once; Claude can load every system you make, always the latest. Or download a Skill." },
-  { id: "figma", title: "Figma", body: "Variables plus text styles you can apply straight away, through the TokenCraft plugin." },
-  { id: "guidelines", title: "Brand guidelines", body: "A client-ready page of the whole system. Save it as a PDF or an HTML file." },
-  { id: "dtcg", title: "Design tokens (JSON)", body: "W3C DTCG format with aliases. For Style Dictionary, Tokens Studio and other tools." },
-  { id: "css", title: "CSS variables", body: "Every token as a custom property, plus a class for each text style." },
-  { id: "tailwind", title: "Tailwind v4", body: "An @theme file: bg-accent, p-4 on your base unit, rounded-md, text-h1…" },
-  { id: "shadcn", title: "shadcn/ui", body: "One command themes every shadcn component, in light and dark." },
+const TABS: Array<{ id: Tab; label: string; Icon: ComponentType<{ size?: number; className?: string }> }> = [
+  { id: "claude", label: "Claude", Icon: BrandClaude },
+  { id: "figma", label: "Figma", Icon: BrandFigma },
+  { id: "code", label: "Code", Icon: CodeLine },
+  { id: "shadcn", label: "shadcn/ui", Icon: BrandShadcn },
 ];
 
-function download(filename: string, mime: string, content: string) {
-  const url = URL.createObjectURL(new Blob([content], { type: `${mime};charset=utf-8` }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
+const CODE: Array<{ id: ExportFormat; label: string; body: string; Icon: ComponentType<{ size?: number; className?: string }> }> = [
+  { id: "dtcg", label: "Design tokens (JSON)", body: "W3C DTCG format with aliases. For Style Dictionary, Tokens Studio and other tools.", Icon: Braces },
+  { id: "css", label: "CSS variables", body: "Every token as a custom property, plus a class for each text style.", Icon: Hash },
+  { id: "tailwind", label: "Tailwind", body: "A Tailwind v4 @theme file: bg-accent, p-4 on your base unit, rounded-md, text-h1…", Icon: BrandTailwind },
+];
 
+/**
+ * Export, as a full sheet (Figma 1048:33963): Close at top left, one 720px column with the
+ * title, a tab per destination and that destination's steps. Code gets a footer for Copy
+ * and Download. Brand guidelines live in Share.
+ */
 export function ExportDialog({ onClose }: { onClose: () => void }) {
   const system = useBuilder((s) => s.system);
   const config = useBuilder((s) => s.config);
-  const [format, setFormat] = useState<Choice>("claude");
+  const [tab, setTab] = useState<Tab>("claude");
+  const [format, setFormat] = useState<ExportFormat>("dtcg");
   const [values, setValues] = useState<DTCGValueFormat>("strings");
-  const [copied, setCopied] = useState(false);
+  const { copied, copy } = useCopy();
   const closeRef = useRef<HTMLButtonElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const tabRefs = useRef<Record<Tab, HTMLButtonElement | null>>({ claude: null, figma: null, code: null, shadcn: null });
 
   const current = useMemo(() => (system ? updateSystem(system, config) : null), [system, config]);
-  const file = useMemo(() => (current && format !== "claude" && format !== "figma" && format !== "guidelines" && format !== "shadcn" ? exportSystem(current, format, values) : null), [current, format, values]);
+  const file = useMemo(() => (current && tab === "code" ? exportSystem(current, format, values) : null), [current, tab, format, values]);
 
   useEffect(() => {
     closeRef.current?.focus();
@@ -50,123 +52,160 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  useEffect(() => setCopied(false), [format]);
-
   if (!system || !current) return null;
 
-  const copy = async () => {
-    try {
-      if (!file) return;
-      await navigator.clipboard.writeText(file.content);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1600);
-    } catch {
-      setCopied(false);
-    }
+  // Each tab opens at its top, not wherever the last one was scrolled to.
+  const open = (id: Tab) => {
+    setTab(id);
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
+  };
+
+  // Arrow keys move between tabs, as in any tab list.
+  const onTabKey = (e: ReactKeyboardEvent) => {
+    const i = TABS.findIndex((t) => t.id === tab);
+    const next = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : e.key === "Home" ? 0 : e.key === "End" ? TABS.length - 1 : null;
+    if (next === null) return;
+    e.preventDefault();
+    const id = TABS[(next + TABS.length) % TABS.length]!.id;
+    open(id);
+    tabRefs.current[id]?.focus();
   };
 
   const lines = file ? file.content.split("\n").length : 0;
   const kb = file ? (new Blob([file.content]).size / 1024).toFixed(1) : "0";
+  const chosen = CODE.find((c) => c.id === format)!;
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-scrim p-6" onClick={onClose}>
+    <div className="fixed inset-0 z-40 bg-scrim p-3" onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="export-title"
         onClick={(e) => e.stopPropagation()}
-        className="tc-dialog flex h-[min(640px,calc(100vh-48px))] w-[min(960px,100%)] flex-col overflow-hidden rounded-dialog bg-paper shadow-dialog"
+        className="tc-dialog relative flex size-full flex-col overflow-hidden rounded-dialog bg-raised shadow-dialog"
       >
-        <header className="flex items-start justify-between gap-4 border-b border-ink/5 px-6 py-5">
-          <div className="flex flex-col gap-1">
-            <h2 id="export-title" className="text-label">
-              Export “{system.name}”
-            </h2>
-            <p className="text-help text-ink/50">File names stay the same each time, so a new export replaces the old one.</p>
-          </div>
-          <button ref={closeRef} onClick={onClose} aria-label="Close" className="tc-press flex size-8 items-center justify-center rounded-chip text-ink/50 hover:bg-ink/[0.05] hover:text-ink">
-            <X size={16} />
-          </button>
-        </header>
+        <button ref={closeRef} onClick={onClose} className={`${secondaryButton} absolute left-4 top-4 z-10 !gap-[5px] !px-2`}>
+          <Close size={16} /> Close
+        </button>
 
-        <div className="grid min-h-0 flex-1 grid-cols-[280px_minmax(0,1fr)]">
-          {/* Formats */}
-          <div role="radiogroup" aria-label="Format" className="flex min-h-0 flex-col gap-1 overflow-y-auto border-r border-ink/5 p-3">
-            {FORMATS.map((f) => (
-              <button
-                key={f.id}
-                role="radio"
-                aria-checked={format === f.id}
-                onClick={() => setFormat(f.id)}
-                className={`tc-press flex flex-col gap-1 rounded-control px-3 py-2.5 text-left ${format === f.id ? "bg-ink/[0.05]" : "hover:bg-ink/[0.03]"}`}
-              >
-                <span className="text-ui text-ink">{f.title}</span>
-                <span className="text-help text-ink/50">{f.body}</span>
-              </button>
-            ))}
-          </div>
+        <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-4">
+          <div className="mx-auto flex w-full max-w-[720px] flex-col">
+            <header className="flex flex-col gap-1 px-3 pb-6 pt-[60px]">
+              <h2 id="export-title" className="text-[24px] leading-8 tracking-[-0.02em] text-g-900">
+                Export “{system.name}”
+              </h2>
+              <p className="text-[16px] leading-6 tracking-[-0.03em] text-g-500">File names stay the same each time, so a new export replaces the old one.</p>
+            </header>
 
-          {format === "claude" && <ClaudePanel system={current} />}
-          {format === "figma" && <FigmaPanel system={current} />}
-          {format === "guidelines" && <GuidelinesPanel system={current} />}
-          {format === "shadcn" && <ShadcnPanel system={current} />}
-          {/* Preview */}
-          {file && (
-          <div className="flex min-h-0 min-w-0 flex-col">
-            <div className="flex items-center justify-between gap-3 px-4 py-3">
-              <span className="truncate font-mono text-help text-ink/64">
-                {file.filename} <span className="text-ink/40">· {lines} lines · {kb} KB</span>
-              </span>
-              <span className="flex shrink-0 gap-2">
-                <button onClick={copy} className="tc-press flex h-8 items-center gap-1.5 rounded-control px-2.5 text-ui shadow-ring hover:bg-ink/[0.03]">
-                  {copied ? <Check size={14} className="text-pass" /> : <Copy size={14} />}
-                  {copied ? "Copied" : "Copy"}
-                </button>
+            <div role="tablist" aria-label="Export to" onKeyDown={onTabKey} className="flex border-b border-g-100">
+              {TABS.map(({ id, label, Icon }) => (
                 <button
-                  onClick={() => download(file.filename, file.mime, file.content)}
-                  className="tc-press flex h-8 items-center gap-1.5 rounded-control bg-ink px-2.5 text-ui text-paper shadow-primary"
+                  key={id}
+                  ref={(el) => {
+                    tabRefs.current[id] = el;
+                  }}
+                  role="tab"
+                  id={`export-tab-${id}`}
+                  aria-selected={tab === id}
+                  aria-controls="export-panel"
+                  tabIndex={tab === id ? 0 : -1}
+                  onClick={() => open(id)}
+                  className={`-mb-px flex items-center gap-2 border-b p-3 text-[14px] leading-5 tracking-[-0.01em] ${
+                    tab === id ? "border-ink text-ink" : "border-transparent text-ink hover:border-g-300"
+                  }`}
                 >
-                  <Download size={14} /> Download
+                  <Icon size={16} className="shrink-0 text-g-400" />
+                  {label}
                 </button>
-              </span>
+              ))}
             </div>
-            {format === "dtcg" && (
-              <div className="mx-4 mb-3 flex items-center justify-between gap-3 rounded-control bg-ink/[0.03] py-1.5 pl-3 pr-1.5">
-                <span className="text-help text-ink/64">
-                  {values === "strings"
-                    ? "Plain values like \"#ffffff\" and \"16px\" — what Figma plugins (Design Tokens Manager, Tokens Studio) read."
-                    : "W3C 2025.10 objects — for tools that support the newest spec, e.g. Style Dictionary 5."}
-                </span>
-                {/* Concentric: bar 12 − 6 padding = switch 6; switch 6 − 2 = buttons 4. */}
-                <div role="radiogroup" aria-label="Value format" className="flex shrink-0 rounded-[6px] bg-ink/[0.04] p-0.5">
-                  {(
-                    [
-                      ["strings", "Figma plugins"],
-                      ["objects", "W3C 2025.10"],
-                    ] as const
-                  ).map(([id, label]) => (
-                    <button
-                      key={id}
-                      role="radio"
-                      aria-checked={values === id}
-                      onClick={() => setValues(id)}
-                      className={`tc-press h-7 rounded-[4px] px-2 text-help ${values === id ? "bg-paper text-ink shadow-ring" : "text-ink/50 hover:text-ink"}`}
-                    >
-                      {label}
-                    </button>
-                  ))}
+
+            <div role="tabpanel" id="export-panel" aria-labelledby={`export-tab-${tab}`} className="flex flex-col px-3 pb-10">
+              {tab === "claude" && <ClaudePanel system={current} />}
+              {tab === "figma" && <FigmaPanel system={current} />}
+              {tab === "shadcn" && <ShadcnPanel system={current} />}
+              {tab === "code" && file && (
+                <div className="flex flex-col gap-1 pt-4">
+                  <div role="radiogroup" aria-label="Format" className="flex gap-2 pb-3">
+                    {CODE.map(({ id, label, Icon }) => (
+                      <button
+                        key={id}
+                        role="radio"
+                        aria-checked={format === id}
+                        onClick={() => setFormat(id)}
+                        className={`tc-press flex min-w-0 flex-1 items-center gap-2 rounded-[12px] border p-3 text-left text-[14px] leading-5 tracking-[-0.01em] text-ink ${
+                          format === id ? "border-g-300 bg-raised shadow-btn" : "border-g-100 bg-paper hover:border-g-300"
+                        }`}
+                      >
+                        <Icon size={16} className="shrink-0 text-g-400" />
+                        <span className="truncate">{label}</span>
+                      </button>
+                    ))}
+                  </div>
+
+                  <p className="text-[14px] leading-5 tracking-[-0.01em] text-g-500">{chosen.body}</p>
+
+                  {format === "dtcg" && (
+                    <div className="mt-3 flex items-center justify-between gap-3 rounded-[12px] bg-g-25 py-1.5 pl-3 pr-1.5">
+                      <span className="text-help text-g-500">
+                        {values === "strings"
+                          ? "Plain values like \"#ffffff\" and \"16px\": what Figma plugins (Design Tokens Manager, Tokens Studio) read."
+                          : "W3C 2025.10 objects, for tools that support the newest spec, e.g. Style Dictionary 5."}
+                      </span>
+                      {/* Concentric: bar 12 − 6 padding = switch 6; switch 6 − 2 = buttons 4. */}
+                      <div role="radiogroup" aria-label="Value format" className="flex shrink-0 rounded-[6px] bg-ink/[0.04] p-0.5">
+                        {(
+                          [
+                            ["strings", "Figma plugins"],
+                            ["objects", "W3C 2025.10"],
+                          ] as const
+                        ).map(([id, label]) => (
+                          <button
+                            key={id}
+                            role="radio"
+                            aria-checked={values === id}
+                            onClick={() => setValues(id)}
+                            className={`tc-press h-7 rounded-[4px] px-2 text-help ${values === id ? "bg-raised text-ink shadow-ring" : "text-g-500 hover:text-ink"}`}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <pre
+                    aria-label={`${file.filename} preview`}
+                    className="mt-3 h-[min(400px,max(240px,calc(100vh-520px)))] overflow-auto rounded-[12px] bg-g-50 p-4 font-mono text-[12px] leading-[18px] text-g-800"
+                  >
+                    {file.content}
+                  </pre>
+
+                  <div className="mt-3 flex items-start justify-between gap-4 text-[14px] leading-5 tracking-[-0.01em] text-g-500">
+                    <span className="truncate">{file.filename}</span>
+                    <span className="shrink-0 tabular-nums">
+                      {lines} lines · {kb} KB
+                    </span>
+                  </div>
                 </div>
-              </div>
-            )}
-            <pre
-              aria-label={`${file.filename} preview`}
-              className="mx-4 mb-4 min-h-0 flex-1 overflow-auto rounded-control bg-ink/[0.03] p-4 font-mono text-[12px] leading-[18px] text-ink/80"
-            >
-              {file.content}
-            </pre>
+              )}
+            </div>
           </div>
-          )}
         </div>
+
+        {tab === "code" && file && (
+          <footer className="flex justify-center border-t border-g-50 p-4">
+            <div className="flex w-full max-w-[720px] justify-end gap-2 px-3">
+              <button onClick={() => void copy(file.content)} className={secondaryButton}>
+                {copied ? <Check size={16} className="text-pass" /> : <Copy size={16} />}
+                <span aria-live="polite">{copied ? "Copied" : "Copy"}</span>
+              </button>
+              <button onClick={() => download(file.filename, file.mime, file.content)} className={primaryButton}>
+                <Download2 size={16} /> Download
+              </button>
+            </div>
+          </footer>
+        )}
       </div>
     </div>
   );

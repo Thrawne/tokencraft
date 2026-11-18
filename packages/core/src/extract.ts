@@ -268,15 +268,16 @@ export function extractFromCss(src: CssSource, opts: ExtractOptions = {}): Extra
         colors.push({ hex: formatHex(parse(m[0]))!, lch, weight, count: 1, name: varName });
       }
 
-      const fontVar = prop.startsWith("--") && /font-?family|(^|-)font(s)?-(sans|serif|display|heading|body|text|base|primary|regular|main|brand)$/.test(prop);
+      const fontVar = prop.startsWith("--") && /font-?famil(y|ies)|(^|-)font(s)?-(sans|serif|display|heading|body|text|base|primary|regular|main|brand)$/.test(prop);
       if (prop === "font-family" || fontVar) {
         const fam = firstFamily(fontVar ? resolve(value) : value);
         if (fam) {
           const name = cleanFamily(fam);
           if (/mono|code/i.test(prop + (refName ?? "") + name)) continue;
           const hint = prop + (refName ?? "");
-          if (isHeading || /heading|display|title/.test(hint)) bump(families.heading, name, 3);
-          if (!/heading|display|title/.test(hint)) bump(families.body, name, isBody || /body|sans|base|text|regular/.test(hint) ? 3 : 1);
+          const headingHint = /heading|display|title|(^|-)h[1-3](-|$)/.test(hint);
+          if (isHeading || headingHint) bump(families.heading, name, 3);
+          if (!headingHint) bump(families.body, name, isBody || /body|sans|base|text|regular/.test(hint) ? 3 : 1);
         }
       } else if (prop === "border-radius" || /^--.*radius/.test(prop)) {
         for (const part of value.split(/\s+/)) {
@@ -288,7 +289,7 @@ export function extractFromCss(src: CssSource, opts: ExtractOptions = {}): Extra
           const n = px(part);
           if (n !== null && n >= 4 && n <= 96 && Number.isInteger(n)) gaps.push(n);
         }
-      } else if (prop === "font-size" && isBody) {
+      } else if ((prop === "font-size" && isBody) || /^--.*font-?size.*(base|body|md|default|paragraph)/.test(prop)) {
         const n = px(value);
         if (n !== null && n >= 12 && n <= 22) bodySizes.push(Math.round(n));
       }
@@ -320,7 +321,7 @@ export function extractFromCss(src: CssSource, opts: ExtractOptions = {}): Extra
   const md = mode(radii.filter((r) => r >= 2 && r <= 24));
   const radius: Finding<SystemConfig["radius"]> =
     md !== undefined
-      ? { value: { sm: Math.max(0, Math.round(md / 2)), md, lg: Math.round(md * 1.5) }, origin: "found", note: `${radii.length} radius values` }
+      ? { value: { sm: Math.max(0, Math.round(md / 2)), md, lg: Math.round(md * 1.5) }, origin: "found", note: `${radii.length} radius value${radii.length === 1 ? "" : "s"}` }
       : { value: { ...base.radius }, origin: "default" };
 
   // Spacing: mostly multiples of 8 → 8pt, else 4pt.

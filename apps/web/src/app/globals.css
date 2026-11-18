@@ -24,6 +24,12 @@
   --color-g-800: #2f2f2f;
   --color-g-900: #181818;
   --color-warn: #f59e0b;
+  /* Help callouts (Export → Figma). */
+  --color-info: #006fcb;
+  --color-info-strong: #003866;
+  --color-info-bg: #e6f4ff;
+  --color-info-chip: #cce8ff;
+  --color-info-icon: #008bfe;
   --color-field: #fdfdfd;
   /* Menus, fields and selected segments: one step above paper. */
   --color-raised: #ffffff;
@@ -87,6 +93,11 @@ html.tc-dark {
   --color-field: #1e1e1e;
   --color-canvas-bg: #101010;
   --color-pass: #4ade80;
+  --color-info: #7cc0ff;
+  --color-info-strong: #d6ecff;
+  --color-info-bg: #0f2133;
+  --color-info-chip: #163552;
+  --color-info-icon: #4aa8ff;
   --color-fail: #f87171;
   --color-g-25: #1f1f1f;
   --color-g-50: #282828;

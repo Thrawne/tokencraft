@@ -187,8 +187,8 @@ function NewSystemDialog({ count, onGuided, onClose }: { count: number; onGuided
           <button className={big} onClick={() => setExtracting(true)}>
             <span className="flex size-9 shrink-0 items-center justify-center rounded-[8px] bg-ink/[0.05]"><ScanSearch size={18} /></span>
             <span className="flex min-w-0 flex-col">
-              <span className="text-ui">From a website or image</span>
-              <span className="truncate text-help text-ink/50">Read an existing brand</span>
+              <span className="text-ui">Import a brand</span>
+              <span className="truncate text-help text-ink/50">Website, image or tokens</span>
             </span>
           </button>
         </div>

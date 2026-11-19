@@ -274,6 +274,13 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   );
 }
 
+/** The phone ratio: the saved one if it's still smaller than the scale, else the next ratio down. */
+function mobileRatioFor(scale: number, saved?: number): number {
+  if (saved !== undefined && saved < scale) return saved;
+  const smaller = Object.values(SCALE_RATIOS).filter((r) => r < scale);
+  return smaller.length ? smaller[smaller.length - 1]! : scale;
+}
+
 export function TypePanel() {
   const type = useBuilder((s) => s.config.typography);
   const spacing = useBuilder((s) => s.config.spacing);
@@ -315,6 +322,32 @@ export function TypePanel() {
             <Select label="Scale ratio" value={type.scaleRatio} options={ratioOptions} onChange={(v) => update((d) => void (d.typography.scaleRatio = v))} />
           </div>
         </div>
+        <ToggleRow
+          label="Fluid headings"
+          help="Headings shrink smoothly on small screens, with no breakpoints to manage"
+          checked={!!type.fluid?.enabled}
+          onChange={(enabled) =>
+            update((d) => void (d.typography.fluid = { mobileRatio: mobileRatioFor(type.scaleRatio, type.fluid?.mobileRatio), ...d.typography.fluid, enabled }))
+          }
+        />
+        {type.fluid?.enabled && (
+          <div className="flex flex-col gap-1.5">
+            <span className="text-[14px] leading-5 text-g-900">Ratio on a phone</span>
+            <Select
+              label="Scale ratio on a phone"
+              value={mobileRatioFor(type.scaleRatio, type.fluid.mobileRatio)}
+              options={ratioOptions.filter((o) => o.value < type.scaleRatio)}
+              onChange={(v) => update((d) => void (d.typography.fluid = { enabled: true, mobileRatio: v }))}
+            />
+            <p className="text-[12px] leading-4 text-g-400">
+              {styles
+                .filter((st) => st.minFontSize !== undefined)
+                .slice(0, 3)
+                .map((st) => `${st.name.toUpperCase()} ${st.minFontSize}→${st.fontSize}px`)
+                .join(" · ") || "The scale is already small enough that headings stay the same size."}
+            </p>
+          </div>
+        )}
       </Field>
 
       <Field label="Weights" help="The four weights every text style draws from.">

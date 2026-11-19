@@ -1,11 +1,12 @@
 "use client";
 
 import { LOCK_KEYS } from "@tokencraft/core";
-import { Link2, Redo2, Undo2 } from "lucide-react";
+import { Check, Link2, Redo2, Undo2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useBuilder, type Section } from "@/lib/store";
 import { useAutosave } from "@/lib/use-autosave";
 import { useGoogleFonts, useSystem } from "@/lib/use-system";
+import { BrandMenu, BrandNote } from "./BrandMenu";
 import { Canvas } from "./Canvas";
 import { ExportDialog } from "./ExportDialog";
 import { ShareDialog } from "./ShareDialog";
@@ -15,6 +16,7 @@ import { RadiusPanel } from "./panels/RadiusPanel";
 import { ShadowsPanel } from "./panels/ShadowsPanel";
 import { SpacingPanel } from "./panels/SpacingPanel";
 import { IconsPanel } from "./panels/IconsPanel";
+import { MotionPanel } from "./panels/MotionPanel";
 import { TypePanel } from "./panels/TypePanel";
 
 /* Layout and chrome follow the TokenCraft Figma design (file 92PtXj…, node 1027:26645). */
@@ -24,6 +26,7 @@ const SECTIONS: Array<{ id: Section; label: string }> = [
   { id: "spacing", label: "Spacing" },
   { id: "radius", label: "Radius" },
   { id: "shadows", label: "Shadows" },
+  { id: "motion", label: "Motion" },
   { id: "type", label: "Type" },
   { id: "icons", label: "Icons" },
 ];
@@ -168,7 +171,7 @@ function SectionSwitcher() {
   return (
     <div
       ref={root}
-      className="inline-flex self-start rounded-[12px] bg-g-50 p-0.5"
+      className="relative inline-flex self-start rounded-[12px] bg-g-50 p-0.5"
       onPointerEnter={() => {
         if (!canHover() || settled.current) return;
         clearTimers();
@@ -182,29 +185,39 @@ function SectionSwitcher() {
         closeTimer.current = window.setTimeout(() => setOpen(false), 150);
       }}
     >
-      {open ? (
-        <div role="radiogroup" aria-label="Section" className="tc-switcher-open flex">
-          {SECTIONS.map((s) => (
-            <button
-              key={s.id}
-              role="radio"
-              aria-checked={s.id === section}
-              onClick={() => pick(s.id)}
-              className={`tc-press whitespace-nowrap rounded-[10px] px-2 py-1.5 text-[14px] leading-5 tracking-[-0.01em] ${
-                s.id === section ? "bg-raised text-ink shadow-btn" : "text-g-500 hover:text-ink"
-              }`}
-            >
-              {s.label}
-            </button>
-          ))}
+      <button
+        onClick={() => setOpen((o) => !o)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={`Section: ${current.label}. Change section`}
+        className="tc-press flex items-center"
+      >
+        <span className="whitespace-nowrap rounded-[10px] bg-raised px-3 py-1.5 text-[14px] leading-5 tracking-[-0.01em] text-ink shadow-btn">{current.label}</span>
+        <span className="flex p-1.5 text-g-500">
+          <ChevronsUpDown size={20} />
+        </span>
+      </button>
+      {/* A dropdown list under the switcher: room for every section, however many there are.
+          pt-1 bridges the gap so the pointer can travel from the trigger without closing it. */}
+      {open && (
+        <div className="absolute left-0 top-full z-30 pt-1">
+          <div role="menu" aria-label="Section" className="tc-menu flex w-48 flex-col rounded-[12px] bg-raised p-1 shadow-dialog">
+            {SECTIONS.map((s) => (
+              <button
+                key={s.id}
+                role="menuitemradio"
+                aria-checked={s.id === section}
+                onClick={() => pick(s.id)}
+                className={`tc-press flex h-8 items-center justify-between rounded-[8px] px-2 text-left text-[14px] tracking-[-0.01em] hover:bg-g-50 ${
+                  s.id === section ? "text-ink" : "text-g-600 hover:text-ink"
+                }`}
+              >
+                {s.label}
+                {s.id === section && <Check size={14} className="text-g-500" />}
+              </button>
+            ))}
+          </div>
         </div>
-      ) : (
-        <button onClick={() => setOpen(true)} aria-haspopup="true" aria-expanded={false} aria-label={`Section: ${current.label}. Change section`} className="tc-press flex items-center">
-          <span className="whitespace-nowrap rounded-[10px] bg-raised px-3 py-1.5 text-[14px] leading-5 tracking-[-0.01em] text-ink shadow-btn">{current.label}</span>
-          <span className="flex p-1.5 text-g-500">
-            <ChevronsUpDown size={20} />
-          </span>
-        </button>
       )}
     </div>
   );
@@ -239,6 +252,7 @@ export function Builder() {
               <LogoMark size={22} />
             </a>
             <SystemName />
+            <BrandMenu />
             <SaveStatus />
           </div>
         </div>
@@ -264,10 +278,12 @@ export function Builder() {
               <SectionSwitcher />
             </div>
             <div key={section} className="tc-view-in min-h-0 flex-1 overflow-y-auto px-8 pb-8">
+              <BrandNote />
               {section === "color" && <ColorPanel />}
               {section === "spacing" && <SpacingPanel />}
               {section === "radius" && <RadiusPanel />}
               {section === "shadows" && <ShadowsPanel />}
+              {section === "motion" && <MotionPanel />}
               {section === "type" && <TypePanel />}
               {section === "icons" && <IconsPanel />}
             </div>

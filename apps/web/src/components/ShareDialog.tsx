@@ -15,7 +15,7 @@ const isLocal = () => ["localhost", "127.0.0.1", "[::1]"].includes(window.locati
 /** Share → a read-only link to this system as it is now. */
 export function ShareDialog({ onClose }: { onClose: () => void }) {
   const system = useBuilder((s) => s.system);
-  const config = useBuilder((s) => s.config);
+  const config = useBuilder((s) => s.doc);
   const [url, setUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);

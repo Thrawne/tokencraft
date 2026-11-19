@@ -20,3 +20,5 @@ export * from "./guidelines";
 export * from "./extract";
 export * from "./shadcn";
 export * from "./import";
+export * from "./motion";
+export * from "./brands";

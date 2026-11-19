@@ -1,10 +1,12 @@
 "use client";
 
-import { encodeShare, toShadcnFile, toShadcnRegistry, type DesignSystem } from "@tokencraft/core";
+import { brandConfig, brandSlug, encodeShare, toShadcnFile, toShadcnRegistry, type DesignSystem } from "@tokencraft/core";
 import { Download } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { useBuilder } from "@/lib/store";
 import { download } from "@/lib/download";
 import { Body, CopyRow, ExportSection, Mono, primaryButton } from "./export-ui";
+import { Segmented } from "./ui";
 
 const SHOWN = ["background", "foreground", "primary", "primary-foreground", "secondary", "muted", "muted-foreground", "accent", "accent-foreground", "destructive", "border", "input", "ring", "success", "warning", "info"];
 
@@ -15,8 +17,13 @@ const isLocal = () => ["localhost", "127.0.0.1", "[::1]"].includes(window.locati
  * (light and dark), so every shadcn component uses it. Or download the registry file.
  */
 export function ShadcnPanel({ system }: { system: DesignSystem }) {
-  const item = useMemo(() => toShadcnRegistry(system), [system]);
-  const file = useMemo(() => toShadcnFile(system), [system]);
+  const brands = system.config.brands ?? [];
+  // Starts on the brand in view; a shadcn project holds one theme, so each brand installs on its own.
+  const [brandId, setBrandId] = useState<string | null>(() => useBuilder.getState().brand);
+  const brand = brands.find((b) => b.id === brandId) ?? null;
+  const fonts = brandConfig(system.config, brand?.id ?? null).typography;
+  const item = useMemo(() => toShadcnRegistry(system, brand?.id ?? null), [system, brand]);
+  const file = useMemo(() => toShadcnFile(system, brand?.id ?? null), [system, brand]);
   const [url, setUrl] = useState<string | null>(null);
   const [local, setLocal] = useState(false);
 
@@ -24,13 +31,13 @@ export function ShadcnPanel({ system }: { system: DesignSystem }) {
     let live = true;
     encodeShare(system).then((code) => {
       if (!live) return;
-      setUrl(`${window.location.origin}/r/${code}.json`);
+      setUrl(`${window.location.origin}/r/${code}${brand ? `.${brandSlug(brand)}` : ""}.json`);
       setLocal(isLocal());
     });
     return () => {
       live = false;
     };
-  }, [system]);
+  }, [system, brand]);
 
   const command = url ? `npx shadcn@latest add ${url}` : null;
   const fileCommand = `npx shadcn@latest add ./${file.filename}`;
@@ -46,6 +53,17 @@ export function ShadcnPanel({ system }: { system: DesignSystem }) {
           </>
         }
       >
+        {brands.length > 0 && (
+          <div className="flex flex-col gap-2">
+            <Body>Brand</Body>
+            <Segmented
+              label="Brand to install"
+              value={brand?.id ?? "main"}
+              options={[{ value: "main", label: "Main brand" }, ...brands.map((b) => ({ value: b.id, label: b.name }))]}
+              onChange={(id) => setBrandId(id === "main" ? null : id)}
+            />
+          </div>
+        )}
         <div className="flex flex-col gap-2">
           <Body>Run in the project folder</Body>
           <div className="py-2">
@@ -93,13 +111,13 @@ export function ShadcnPanel({ system }: { system: DesignSystem }) {
             <span className="font-mono text-[12px] text-g-900">--radius</span> and fonts
           </span>
           <span className="col-span-2 truncate">
-            {item.cssVars.light.radius} · {system.config.typography.headingFamily} / {system.config.typography.bodyFamily}
+            {item.cssVars.light.radius} · {fonts.headingFamily} / {fonts.bodyFamily}
           </span>
         </div>
       </div>
 
       <Body className="py-6">
-        Fonts aren’t installed for you: load {[...new Set([system.config.typography.headingFamily, system.config.typography.bodyFamily])].join(" and ")} with next/font or a
+        Fonts aren’t installed for you: load {[...new Set([fonts.headingFamily, fonts.bodyFamily])].join(" and ")} with next/font or a
         stylesheet. Headings can use the <Mono>font-heading</Mono> class.
       </Body>
     </>

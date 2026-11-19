@@ -117,7 +117,7 @@
     $("result").className = "msg ok";
     $("result").innerHTML = "";
     const head = document.createElement("div");
-    head.textContent = `Imported ${r.system}: ${r.created} new, ${r.updated} updated, ${r.removed} removed variables · ${r.styles.created + r.styles.updated} text styles · ${r.effects.created + r.effects.updated} shadow styles${r.darkMode ? " · Light and Dark modes" : ""}.`;
+    head.textContent = `Imported ${r.system}: ${r.created} new, ${r.updated} updated, ${r.removed} removed variables · ${r.styles.created + r.styles.updated} text styles · ${r.effects.created + r.effects.updated} shadow styles${r.darkMode ? " · Light and Dark modes" : ""}${r.brands && r.brands.length ? ` · brands: ${r.brands.join(", ")}` : ""}.`;
     $("result").append(head);
     for (const note of r.notes || []) {
       const n = document.createElement("div"); n.className = "msg warn"; n.textContent = note; $("result").append(n);

@@ -32,9 +32,47 @@ export function shadowCss(layers: unknown): string {
   return list.map((l) => `${d(l.offsetX)} ${d(l.offsetY)} ${d(l.blur)} ${d(l.spread)} ${isColor(l.color) ? l.color.hex : String(l.color)}`).join(", ");
 }
 
+const isBezier = (v: unknown): v is number[] => Array.isArray(v) && v.length === 4 && v.every((n) => typeof n === "number");
+const bezierCss = (v: unknown) => (isBezier(v) ? `cubic-bezier(${v.join(", ")})` : String(v));
+const durationCss = (v: unknown) => (isDimension(v) ? `${v.value}${v.unit}` : String(v));
+
+/** "200ms cubic-bezier(…) 0ms": ready for `transition: opacity var(--transition-enter)`. */
+export function transitionCss(v: unknown): string {
+  const t = v as { duration?: unknown; timingFunction?: unknown; delay?: unknown };
+  return `${durationCss(t.duration)} ${bezierCss(t.timingFunction)} ${durationCss(t.delay)}`;
+}
+
+export interface FluidSize {
+  min: number;
+  minScreen: number;
+  maxScreen: number;
+}
+
+/** A token's fluid range, if it has one. */
+export function fluidOf(token: ResolvedToken | undefined): FluidSize | undefined {
+  const ext = token?.extensions?.["app.tokencraft"] as { fluid?: FluidSize } | undefined;
+  return ext?.fluid;
+}
+
+const round = (n: number, d = 4) => Math.round(n * 10 ** d) / 10 ** d;
+
+/**
+ * clamp() that grows linearly from `min` at `minScreen` to `max` at `maxScreen`. The middle term
+ * uses rem plus vw, so text still scales when the reader zooms or sets a larger default size.
+ */
+export function fluidCss(fluid: FluidSize, max: number, unit = "vw"): string {
+  const slope = (max - fluid.min) / (fluid.maxScreen - fluid.minScreen);
+  const intercept = fluid.min - slope * fluid.minScreen;
+  return `clamp(${fluid.min}px, ${round(intercept / 16)}rem + ${round(slope * 100)}${unit}, ${max}px)`;
+}
+
 export function cssValue(token: ResolvedToken): string {
   const v = token.value;
   if (token.type === "shadow") return shadowCss(v);
+  if (token.type === "transition") return transitionCss(v);
+  if (token.type === "cubicBezier") return bezierCss(v);
+  const fluid = fluidOf(token);
+  if (fluid && isDimension(v)) return fluidCss(fluid, v.value);
   if (isColor(v)) return v.hex;
   if (isDimension(v)) return `${v.value}${v.unit}`;
   if (token.type === "fontFamily") return familyCss(v);
@@ -49,7 +87,14 @@ export function toCssVariables(resolved: Map<string, ResolvedToken>): Record<str
     if (token.type === "typography") {
       const t = token.value as Record<string, unknown>;
       out[`${name}-font-family`] = familyCss(t.fontFamily);
-      out[`${name}-font-size`] = isDimension(t.fontSize) ? `${t.fontSize.value}${t.fontSize.unit}` : String(t.fontSize);
+      // A fluid size token keeps its clamp() inside the text style too.
+      const sizeRef = token.references.find((r) => r.includes(".font.size."));
+      const fluid = fluidOf(sizeRef ? resolved.get(sizeRef) : undefined);
+      out[`${name}-font-size`] = isDimension(t.fontSize)
+        ? fluid
+          ? fluidCss(fluid, t.fontSize.value)
+          : `${t.fontSize.value}${t.fontSize.unit}`
+        : String(t.fontSize);
       out[`${name}-font-weight`] = String(t.fontWeight);
       out[`${name}-line-height`] = String(t.lineHeight);
       out[`${name}-letter-spacing`] = isDimension(t.letterSpacing)

@@ -5,6 +5,9 @@
  */
 
 import { buildTokens } from "./build";
+import { brandSlug } from "./brands";
+import { BREAKPOINT_NAMES, DEFAULT_BREAKPOINTS } from "./config";
+import { DEFAULT_MOTION, MOTION_ROLES, durationMs } from "./motion";
 import { STATE_NAMES, iconLibrary } from "./config";
 import { cssVarName, toCssVariables } from "./css";
 import { darkOverrides, toCSS, toDTCG, toTailwind } from "./export";
@@ -127,6 +130,40 @@ export function toUsageGuide(system: DesignSystem): string {
   );
   const lightVars = toCssVariables(r);
   for (const [k, v] of Object.entries(darkVars).filter(([k]) => k.startsWith("--color-"))) lines.push(`| \`${k}\` | ${lightVars[k]} | ${v} |`);
+
+  const motion = config.motion ?? DEFAULT_MOTION;
+  lines.push(
+    "",
+    "## Motion",
+    "",
+    `Speed: ${motion.speed}, curves: ${motion.easing}. Use a transition role, e.g. \`transition: opacity var(--transition-enter), transform var(--transition-enter)\`. Animate only transform and opacity where you can. The CSS export turns every role except feedback off under \`prefers-reduced-motion\`.`,
+    "",
+    "| Role | Duration | CSS variable | Use for |",
+    "|---|---|---|---|",
+  );
+  for (const [role, m] of Object.entries(MOTION_ROLES)) lines.push(`| ${role} | ${durationMs(m.duration, motion)}ms, ease-${m.easing} | \`var(--transition-${role})\` | ${m.help} |`);
+
+  const bp = { ...DEFAULT_BREAKPOINTS, ...config.breakpoints };
+  lines.push(
+    "",
+    "## Breakpoints",
+    "",
+    `Mobile first: ${BREAKPOINT_NAMES.map((n) => `${n} ≥ ${bp[n]}px`).join(", ")}. CSS can't read variables inside \`@media\`, so write the numbers there; \`--breakpoint-*\` is for JavaScript and container queries. Tailwind's \`sm:\` … \`xl:\` use them.`,
+  );
+  if (t.fluid?.enabled) {
+    lines.push("", `Headings are fluid: they shrink smoothly below ${bp.xl}px wide (down to the mobile scale at 360px) through \`clamp()\` in their size variables. Don't add media queries for heading sizes.`);
+  }
+
+  const brands = config.brands ?? [];
+  if (brands.length) {
+    lines.push(
+      "",
+      "## Brands",
+      "",
+      `This system has ${brands.length + 1} brands: the main one (the values above) and ${brands.map((b) => `**${b.name}** (\`data-brand="${brandSlug(b)}"\`)`).join(", ")}. Each brand has its own colours, fonts and corner radius; spacing, the type scale, shadows, motion and breakpoints are shared.`,
+      "Set `data-brand` on `<html>` (or any section) to switch; the CSS and Tailwind exports override only the variables that change, so code written with the variables works for every brand. Never hard-code a brand's colour.",
+    );
+  }
 
   const icons = iconLibrary(config);
   lines.push(

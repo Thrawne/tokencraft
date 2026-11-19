@@ -7,6 +7,7 @@
  */
 
 import { applyMode, buildTokens } from "./build";
+import { brandConfig } from "./brands";
 import { STATE_NAMES } from "./config";
 import { shadowCss } from "./css";
 import { resolveTree, type ResolvedToken } from "./resolve";
@@ -73,8 +74,11 @@ const px = (t?: ResolvedToken) => {
 
 const stack = (family: string, fallback: string) => `"${family}", ${fallback}`;
 
-export function toShadcnRegistry(system: DesignSystem): ShadcnRegistryItem {
-  const { config } = system;
+/** `brandId` picks one brand: a shadcn project holds one theme, so each brand is its own item. */
+export function toShadcnRegistry(system: DesignSystem, brandId: string | null = null): ShadcnRegistryItem {
+  const brand = brandId ? system.config.brands?.find((b) => b.id === brandId) : undefined;
+  const config = brandConfig(system.config, brand?.id ?? null);
+  const title = brand ? `${system.name} ${brand.name}` : system.name;
   const tree = buildTokens(config);
   const light = resolveTree(tree);
   const dark = resolveTree(applyMode(tree, "dark"));
@@ -116,18 +120,19 @@ export function toShadcnRegistry(system: DesignSystem): ShadcnRegistryItem {
 
   return {
     $schema: "https://ui.shadcn.com/schema/registry-item.json",
-    name: slugify(system.name),
+    name: slugify(title),
     type: "registry:theme",
-    title: system.name,
-    description: `${system.name} design system from TokenCraft: light and dark colours, radius, fonts and shadows.`,
+    title,
+    description: `${title} design system from TokenCraft: light and dark colours, radius, fonts and shadows.`,
     cssVars: { theme, light: lightVars, dark: colours(dark, true) },
   };
 }
 
-export function toShadcnFile(system: DesignSystem) {
+export function toShadcnFile(system: DesignSystem, brandId: string | null = null) {
+  const item = toShadcnRegistry(system, brandId);
   return {
-    filename: `${slugify(system.name)}.shadcn.json`,
+    filename: `${item.name}.shadcn.json`,
     mime: "application/json",
-    content: `${JSON.stringify(toShadcnRegistry(system), null, 2)}\n`,
+    content: `${JSON.stringify(item, null, 2)}\n`,
   };
 }

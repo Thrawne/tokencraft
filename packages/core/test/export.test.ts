@@ -63,7 +63,7 @@ describe("exports", () => {
     // No object values left anywhere outside $extensions.
     const walk = (n: Record<string, unknown>, path = ""): string[] =>
       Object.entries(n).flatMap(([k, v]) =>
-        k === "$extensions" ? [] : k === "$value" ? (typeof v === "object" && v !== null && !Array.isArray(v) && !("fontSize" in (v as object)) ? [path] : []) : typeof v === "object" && v !== null ? walk(v as Record<string, unknown>, `${path}.${k}`) : [],
+        k === "$extensions" ? [] : k === "$value" ? (typeof v === "object" && v !== null && !Array.isArray(v) && !("fontSize" in (v as object)) && !("timingFunction" in (v as object)) ? [path] : []) : typeof v === "object" && v !== null ? walk(v as Record<string, unknown>, `${path}.${k}`) : [],
       );
     expect(walk(tree)).toEqual([]);
   });

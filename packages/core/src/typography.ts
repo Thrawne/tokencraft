@@ -28,6 +28,8 @@ export interface TextStyleMetrics {
   lineHeight: number;
   /** In px. */
   letterSpacing: number;
+  /** Fluid headings only: the size at the smallest screen; `fontSize` is the size from the xl breakpoint up. */
+  minFontSize?: number;
 }
 
 /** Round to the nearest even px — keeps sizes on a clean grid (12, 14, 16, 18 …). */
@@ -63,6 +65,11 @@ export function generateTextStyles(config: TypographyConfig, grid: number): Text
     const role = name.startsWith("h") ? "heading" : "body";
     const o = config.overrides[name] ?? {};
     const fontSize = o.fontSize ?? evenPx(config.baseSize * config.scaleRatio ** SCALE_STEP[name]);
+    // Fluid headings: the same step on the (smaller) mobile scale, so H1 shrinks most and H6 barely.
+    const fluid = config.fluid?.enabled && role === "heading" ? config.fluid : undefined;
+    const minFontSize = fluid
+      ? Math.max(config.baseSize, evenPx(fontSize * (fluid.mobileRatio / config.scaleRatio) ** SCALE_STEP[name]))
+      : undefined;
     const defaultWeight =
       role === "body" ? config.weights.regular : name === "h1" || name === "h2" ? config.weights.bold : config.weights.semibold;
     return {
@@ -82,6 +89,7 @@ export function generateTextStyles(config: TypographyConfig, grid: number): Text
           : o.letterSpacingUnit === "%"
             ? Math.round((fontSize * o.letterSpacing) / 100 * 100) / 100
             : o.letterSpacing,
+      ...(minFontSize !== undefined && minFontSize < fontSize ? { minFontSize } : {}),
     };
   });
 }

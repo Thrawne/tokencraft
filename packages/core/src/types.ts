@@ -11,6 +11,9 @@ export type TokenType =
   | "number"
   | "typography"
   | "shadow"
+  | "duration"
+  | "cubicBezier"
+  | "transition"
   | "string";
 
 /** An alias reference such as "{primitive.spacing.8}". */
@@ -35,6 +38,22 @@ export interface ShadowLayer {
   spread: DimensionValue;
 }
 
+/** DTCG duration, e.g. { value: 200, unit: "ms" }. */
+export interface DurationValue {
+  value: number;
+  unit: "ms" | "s";
+}
+
+/** DTCG cubicBezier: [x1, y1, x2, y2]. */
+export type CubicBezierValue = [number, number, number, number];
+
+/** DTCG transition composite. */
+export interface TransitionValue {
+  duration: DurationValue | Alias;
+  delay: DurationValue | Alias;
+  timingFunction: CubicBezierValue | Alias;
+}
+
 export interface DimensionValue {
   value: number;
   unit: "px" | "rem";
@@ -56,6 +75,9 @@ export type TokenValue =
   | DimensionValue
   | TypographyValue
   | ShadowLayer[]
+  | DurationValue
+  | CubicBezierValue
+  | TransitionValue
   | string
   | string[]
   | number

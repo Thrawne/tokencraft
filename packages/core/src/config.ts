@@ -86,7 +86,21 @@ export interface TypographyConfig {
    * user's computer. They aren't fetched from Google, and the exports say to self-host them.
    */
   localFonts?: string[];
+  /**
+   * Fluid headings: sizes shrink smoothly on small screens, from the desktop size down to
+   * the size the mobile scale ratio gives at 360px wide. Optional so older systems load (off).
+   */
+  fluid?: FluidTypeConfig;
 }
+
+export interface FluidTypeConfig {
+  enabled: boolean;
+  /** The modular scale used at 360px wide; smaller than `scaleRatio`, so headings shrink. */
+  mobileRatio: number;
+}
+
+/** The screen widths fluid sizes run between: the minimum at 360px, the full size from the xl breakpoint. */
+export const FLUID_MIN_SCREEN = 360;
 
 /** Free, open-source icon libraries (served by Iconify). `prefix` is the Iconify set id. */
 export const ICON_LIBRARIES = [
@@ -117,6 +131,35 @@ export interface ShadowConfig {
   style: ShadowStyle;
 }
 
+/** How quickly things move: scales every duration. */
+export type MotionSpeed = "snappy" | "default" | "relaxed";
+/** "crisp" = strong custom curves (fast start, long settle); "gentle" = the standard Material-style curves. */
+export type MotionEasing = "crisp" | "gentle";
+
+export interface MotionConfig {
+  speed: MotionSpeed;
+  easing: MotionEasing;
+}
+
+export const BREAKPOINT_NAMES = ["sm", "md", "lg", "xl"] as const;
+export type BreakpointName = (typeof BREAKPOINT_NAMES)[number];
+/** Minimum screen width, in px, where each breakpoint starts. */
+export type BreakpointConfig = Record<BreakpointName, number>;
+export const DEFAULT_BREAKPOINTS: BreakpointConfig = { sm: 640, md: 768, lg: 1024, xl: 1280 };
+
+/**
+ * A brand: a second (third…) look that shares the system's structure. It has its own
+ * colours, fonts and corner radius; spacing, the type scale, shadows, motion, breakpoints
+ * and icons are shared by every brand.
+ */
+export interface Brand {
+  id: string;
+  name: string;
+  color: Pick<ColorConfig, "accent" | "neutralTint" | "overrides" | "removed" | "textOn">;
+  typography: Pick<TypographyConfig, "headingFamily" | "bodyFamily">;
+  radius: RadiusConfig;
+}
+
 export interface SystemConfig {
   spacing: SpacingConfig;
   radius: RadiusConfig;
@@ -126,6 +169,11 @@ export interface SystemConfig {
   icons?: IconConfig;
   /** Optional so older systems load; they get "soft". */
   shadow?: ShadowConfig;
+  /** Optional so older systems load; they get the defaults. */
+  motion?: MotionConfig;
+  breakpoints?: BreakpointConfig;
+  /** Extra brands. The system's own values are the main brand. */
+  brands?: Brand[];
 }
 
 export const SPACING_PRESETS = {
@@ -179,8 +227,12 @@ export function defaultConfig(): SystemConfig {
       link: { enabled: true, underline: "solid" },
       overrides: {},
       localFonts: [],
+      fluid: { enabled: false, mobileRatio: SCALE_RATIOS["Minor third"] },
     },
     icons: { library: "lucide" },
     shadow: { style: "soft" },
+    motion: { speed: "default", easing: "crisp" },
+    breakpoints: { ...DEFAULT_BREAKPOINTS },
+    brands: [],
   };
 }

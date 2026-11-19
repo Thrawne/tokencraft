@@ -67,11 +67,13 @@ export function Button({
   variant = "primary",
   size = "md",
   style,
+  onClick,
 }: {
   children: ReactNode;
   variant?: "primary" | "secondary" | "ghost";
   size?: "sm" | "md";
   style?: CSSProperties;
+  onClick?: () => void;
 }) {
   const base: CSSProperties = {
     ...text(size === "sm" ? "body-xs" : "body-sm"),
@@ -83,7 +85,7 @@ export function Button({
     padding: size === "sm" ? `${v("spacing-xs")} ${v("spacing-md")}` : `${v("button-padding-y")} ${v("button-padding-x")}`,
     border: "1px solid transparent",
     whiteSpace: "nowrap",
-    cursor: "default",
+    cursor: onClick ? "pointer" : "default",
   };
   const look: CSSProperties =
     variant === "primary"
@@ -92,7 +94,7 @@ export function Button({
         ? { background: v("color-background"), color: v("color-foreground"), borderColor: v("color-border") }
         : { background: "transparent", color: v("color-muted-foreground") };
   return (
-    <span className="tc-press" style={{ ...base, ...look, ...style }}>
+    <span className="tc-sys-press" role={onClick ? "button" : undefined} tabIndex={onClick ? 0 : undefined} onClick={onClick} style={{ ...base, ...look, ...style }}>
       {children}
     </span>
   );

@@ -9,7 +9,7 @@ import {
 import { pickPairing } from "./pairings";
 
 /** Parts of a system the user can lock before hitting Randomize. */
-export const LOCK_KEYS = ["accent", "states", "neutral", "spacing", "radius", "headingFont", "bodyFont", "typeScale", "icons", "shadows"] as const;
+export const LOCK_KEYS = ["accent", "states", "neutral", "spacing", "radius", "headingFont", "bodyFont", "typeScale", "icons", "shadows", "motion"] as const;
 export type LockKey = (typeof LOCK_KEYS)[number];
 
 /** Deterministic PRNG so a seed reproduces the same system. */
@@ -77,9 +77,13 @@ export function randomizeConfig(
   }
   // Randomize only reaches into vetted Google pairings, so local fonts no longer apply.
   next.typography.localFonts = (next.typography.localFonts ?? []).filter(
-    (f) => f === next.typography.headingFamily || f === next.typography.bodyFamily,
+    (f) =>
+      f === next.typography.headingFamily ||
+      f === next.typography.bodyFamily ||
+      (next.brands ?? []).some((b) => b.typography.headingFamily === f || b.typography.bodyFamily === f),
   );
   if (!locked.has("icons")) next.icons = { library: pick(rand, ICON_LIBRARIES).id };
   if (!locked.has("shadows")) next.shadow = { style: pick(rand, ["subtle", "soft", "bold"] as const) };
+  if (!locked.has("motion")) next.motion = { speed: pick(rand, ["snappy", "default", "relaxed"] as const), easing: pick(rand, ["crisp", "gentle"] as const) };
   return next;
 }

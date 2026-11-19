@@ -22,6 +22,8 @@ export interface ResolvedToken {
   raw: TokenValue;
   /** Paths this token references directly. */
   references: string[];
+  /** The token's `$extensions`, when it has any (e.g. fluid sizes). */
+  extensions?: Record<string, unknown>;
 }
 
 export class TokenReferenceError extends Error {
@@ -120,6 +122,7 @@ export function resolveTree(tree: TokenGroup): Map<string, ResolvedToken> {
       value: resolvePath(path, []),
       raw: entry.token.$value,
       references: directReferences(entry.token.$value),
+      ...(entry.token.$extensions ? { extensions: entry.token.$extensions } : {}),
     });
   }
   return out;

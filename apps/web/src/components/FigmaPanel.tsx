@@ -52,14 +52,16 @@ export function FigmaPanel({ system }: { system: DesignSystem }) {
         } as CSSProperties,
       };
     });
-  const variables = [...resolved.values()].filter((t) => t.type !== "typography" && t.type !== "shadow").length;
+  const variables = [...resolved.values()].filter((t) => !["typography", "shadow", "cubicBezier", "transition"].includes(t.type ?? "")).length;
+  const brands = (system.config.brands ?? []).map((b) => b.name);
+  const brandNote = brands.length ? ` Each brand (${brands.join(", ")}) becomes a mode beside them.` : "";
   const shadows = [...resolved.values()].filter((t) => t.type === "shadow" && !t.path.startsWith("component.")).length;
 
   return (
     <>
       <ExportSection
         title="Variables, text and shadow styles, ready to use"
-        description={`The TokenCraft plugin creates ${variables} variables in three collections (Semantic gets Light and Dark modes), ${styles.length} text styles and ${shadows} shadow styles you can apply straight away. Text styles are bound to the font variables, and importing again updates everything in place.`}
+        description={`The TokenCraft plugin creates ${variables} variables in three collections (Semantic gets Light and Dark modes), ${styles.length} text styles and ${shadows} shadow styles you can apply straight away. Text styles are bound to the font variables, and importing again updates everything in place.${brandNote}`}
         tight
       >
         {/* The text styles exactly as they'll appear in Figma's style picker. */}

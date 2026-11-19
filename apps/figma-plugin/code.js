@@ -10,6 +10,7 @@
  */
 
 const NS = "tokencraft";
+const NOT_VARIABLES = ["typography", "shadow", "cubicBezier", "transition"];
 const LAYERS = [
   ["primitive", "Primitives"],
   ["semantic", "Semantic"],
@@ -50,7 +51,7 @@ function flatten(tree) {
       const path = prefix ? `${prefix}.${key}` : key;
       if (isToken(child)) {
         const modes = (child.$extensions && child.$extensions["app.tokencraft"] && child.$extensions["app.tokencraft"].modes) || {};
-        out.push({ path, type: child.$type || groupType, value: child.$value, description: child.$description, dark: modes.dark });
+        out.push({ path, type: child.$type || groupType, value: child.$value, description: child.$description, dark: modes.dark, modes });
       }
       else walk(child, path, groupType);
     }
@@ -185,7 +186,8 @@ async function importTokens(tree, fileName) {
     for (const t of tokens) {
       const { layer: l, name } = split(t.path);
       // Typography and shadows aren't variables in Figma: they become text and effect styles.
-      if (l !== layer || t.type === "typography" || t.type === "shadow") continue;
+      // Curves and transitions have no Figma equivalent; their durations still come in as numbers.
+      if (l !== layer || NOT_VARIABLES.includes(t.type)) continue;
       const type = figmaType(t.type);
       let v = current.get(t.path);
       if (v && v.resolvedType !== type) {
@@ -255,12 +257,55 @@ async function importTokens(tree, fileName) {
     report.darkMode = Boolean(darkModeId);
   }
 
+  // Brands: one more mode per brand, on each collection where that brand differs. Semantic
+  // also gets "<Brand> Dark" when the system has dark mode. A frame shows a brand when its
+  // Primitives (and Semantic / Components) modes are set to it.
+  const brands = Array.isArray(meta.brands) ? meta.brands : [];
+  const brandModes = []; // { col, modeId, pick(t) }
+  const findOrAddMode = (col, name) => {
+    const found = col.modes.find((m) => m.name === name);
+    if (found) return found.modeId;
+    try {
+      return col.addMode(name);
+    } catch (e) {
+      return null;
+    }
+  };
+  report.brands = [];
+  for (const b of brands) {
+    let added = false;
+    for (const [layer, col] of Object.entries(collections)) {
+      const mine = tokens.filter((t) => split(t.path).layer === layer && vars.has(t.path));
+      const light = mine.some((t) => t.modes[`brand:${b.slug}`] !== undefined);
+      const dark = col === semantic && darkModeId && mine.some((t) => t.modes[`brand:${b.slug}:dark`] !== undefined || t.modes[`brand:${b.slug}`] !== undefined);
+      if (!light && !dark) continue;
+      const lightId = findOrAddMode(col, b.name);
+      if (lightId) brandModes.push({ col, modeId: lightId, pick: (t) => (t.modes[`brand:${b.slug}`] !== undefined ? t.modes[`brand:${b.slug}`] : t.value) });
+      const darkId = dark ? findOrAddMode(col, `${b.name} Dark`) : null;
+      if (darkId) {
+        brandModes.push({
+          col,
+          modeId: darkId,
+          pick: (t) => (t.modes[`brand:${b.slug}:dark`] !== undefined ? t.modes[`brand:${b.slug}:dark`] : t.dark !== undefined ? t.dark : t.value),
+        });
+      }
+      if (!lightId || (dark && !darkId)) {
+        report.notes.push(`Brand “${b.name}” needs more variable modes than your Figma plan allows on ${col.name}. Some of its values weren’t imported.`);
+      } else added = true;
+    }
+    if (added) report.brands.push(b.name);
+  }
+  if (report.brands.length) {
+    report.notes.push(`Brands are variable modes. To show one, set a frame’s Primitives, Semantic and Components modes to it (and “<Brand> Dark” on Semantic for dark mode).`);
+  }
+
   for (const t of tokens) {
     const v = vars.get(t.path);
     if (!v) continue;
     const col = collections[split(t.path).layer];
     setValue(t, v, col.modes[0].modeId, t.value);
     if (darkModeId && col === semantic) setValue(t, v, darkModeId, t.dark || t.value);
+    for (const m of brandModes) if (m.col === col) setValue(t, v, m.modeId, m.pick(t));
   }
 
   // Shadows → effect styles: the four roles, plus every step under Shadow/Steps.

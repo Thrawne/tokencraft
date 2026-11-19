@@ -105,7 +105,7 @@ function Btn({
         : { background: v("color-background"), color: v("color-foreground"), border: `1px solid ${v("color-border")}` };
   return (
     <button
-      className="tc-press"
+      className="tc-sys-press"
       onClick={onClick}
       style={{
         ...text("body-sm"),
@@ -148,6 +148,7 @@ function Checkbox({ checked, onChange, label }: { checked: boolean; onChange: (v
           justifyContent: "center",
           padding: 0,
           cursor: "pointer",
+          transition: "background-color var(--transition-feedback), border-color var(--transition-feedback)",
         }}
       >
         {checked && <SysIcon name="check" style={ico(12)} strokeWidth={3} />}
@@ -171,9 +172,9 @@ function Switch({ on, onChange }: { on: boolean; onChange: (v: boolean) => void 
       role="switch"
       aria-checked={on}
       onClick={() => onChange(!on)}
-      style={{ width: 36, height: 20, flexShrink: 0, borderRadius: v("radius-full"), background: on ? v("color-accent") : v("color-neutral-200"), border: 0, padding: 2, cursor: "pointer", position: "relative" }}
+      style={{ width: 36, height: 20, flexShrink: 0, borderRadius: v("radius-full"), background: on ? v("color-accent") : v("color-neutral-200"), border: 0, padding: 2, cursor: "pointer", position: "relative", transition: "background-color var(--transition-feedback)" }}
     >
-      <span style={{ position: "absolute", top: 2, left: 2, width: 16, height: 16, borderRadius: v("radius-full"), background: v("color-background"), transform: `translateX(${on ? 16 : 0}px)`, transition: "transform 160ms var(--ease-out)" }} />
+      <span style={{ position: "absolute", top: 2, left: 2, width: 16, height: 16, borderRadius: v("radius-full"), background: v("color-background"), transform: `translateX(${on ? 16 : 0}px)`, transition: "transform var(--transition-move)" }} />
     </button>
   );
 }
@@ -186,12 +187,58 @@ function Avatar({ letter, size = 32 }: { letter: string; size?: number }) {
   );
 }
 
-function SelectBtn({ children }: { children: ReactNode }) {
+/** A role picker that opens a menu: it arrives with the system's enter transition and leaves with exit. */
+function RoleSelect({ initial }: { initial: string }) {
+  const [role, setRole] = useState(initial);
+  const [open, setOpen] = useState(false);
   return (
-    <Btn style={{ gap: v("spacing-xs") }}>
-      {children}
-      <SysIcon name="chevron-down" style={ico(14, v("color-muted-foreground"))} />
-    </Btn>
+    <span style={{ position: "relative" }} onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setOpen(false)}>
+      <Btn style={{ gap: v("spacing-xs") }} onClick={() => setOpen((o) => !o)}>
+        {role}
+        <SysIcon name="chevron-down" style={ico(14, v("color-muted-foreground"))} />
+      </Btn>
+      <span
+        role="menu"
+        className="tc-sys-pop"
+        data-open={open}
+        style={{
+          position: "absolute",
+          right: 0,
+          top: "calc(100% + 4px)",
+          zIndex: 5,
+          display: "flex",
+          flexDirection: "column",
+          minWidth: 132,
+          padding: v("spacing-xs"),
+          borderRadius: v("radius-md"),
+          border: `1px solid ${v("color-border")}`,
+          background: v("color-background"),
+          boxShadow: v("shadow-dropdown"),
+        }}
+      >
+        {["Can edit", "Can view", "Remove"].map((r) => (
+          <button
+            key={r}
+            role="menuitem"
+            tabIndex={open ? 0 : -1}
+            className="tc-sys-press"
+            onClick={() => (r !== "Remove" && setRole(r), setOpen(false))}
+            style={{
+              ...text("body-sm"),
+              textAlign: "left",
+              padding: `${v("spacing-xs")} ${v("spacing-sm")}`,
+              borderRadius: v("radius-sm"),
+              border: 0,
+              cursor: "pointer",
+              background: r === role ? v("color-surface") : "transparent",
+              color: r === "Remove" ? v("color-destructive-text") : v("color-foreground"),
+            }}
+          >
+            {r}
+          </button>
+        ))}
+      </span>
+    </span>
   );
 }
 
@@ -326,7 +373,7 @@ function TeamMembers() {
               <span style={{ ...text("body-sm"), ...oneLine, fontWeight: medium, color: v("color-foreground") }}>{n}</span>
               <span style={{ ...text("body-xs"), ...oneLine, ...muted }}>{e}</span>
             </span>
-            <SelectBtn>{role}</SelectBtn>
+            <RoleSelect initial={role} />
           </div>
         ))}
       </div>
@@ -541,7 +588,7 @@ function MoveGoal() {
       </div>
       <div style={{ display: "flex", alignItems: "flex-end", gap: v("spacing-sm"), height: 72 }}>
         {bars.map((h, i) => (
-          <span key={i} style={{ flex: 1, height: `${Math.min(100, (h * goal) / 350)}%`, borderRadius: `${v("radius-sm")} ${v("radius-sm")} 0 0`, background: v("color-accent"), transition: "height 200ms var(--ease-out)" }} />
+          <span key={i} style={{ flex: 1, height: `${Math.min(100, (h * goal) / 350)}%`, borderRadius: `${v("radius-sm")} ${v("radius-sm")} 0 0`, background: v("color-accent"), transition: "height var(--transition-move)" }} />
         ))}
       </div>
       <Btn kind="dark" full>
@@ -646,7 +693,7 @@ function ShareDocument() {
               <span style={{ ...text("body-sm"), ...oneLine, fontWeight: medium, color: v("color-foreground") }}>{n}</span>
               <span style={{ ...text("body-xs"), ...oneLine, ...muted }}>{e}</span>
             </span>
-            <SelectBtn>{role}</SelectBtn>
+            <RoleSelect initial={role} />
           </div>
         ))}
       </div>

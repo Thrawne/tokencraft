@@ -35,8 +35,8 @@ export function useAutosave() {
     const unsubscribe = useBuilder.subscribe((s, prev) => {
       if (!s.system || !prev.system || s.system.id !== prev.system.id) return; // opened or closed: nothing to save
       if (s.readOnly) return; // shared snapshots are never saved
-      if (s.config === prev.config && s.system.name === prev.system.name) return;
-      pending = updateSystem(s.system, s.config);
+      if (s.doc === prev.doc && s.system.name === prev.system.name) return;
+      pending = updateSystem(s.system, s.doc);
       if (s.saveState !== "saving") s.setSaveState("saving");
       if (timer) clearTimeout(timer);
       timer = setTimeout(flush, DEBOUNCE_MS);

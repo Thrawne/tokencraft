@@ -32,6 +32,7 @@ const LOCK_NAMES: Record<LockKey, string> = {
   typeScale: "Type scale",
   icons: "Icon library",
   shadows: "Shadow style",
+  motion: "Motion",
 };
 
 /** Lock beside a title: a locked part stays as it is when you randomize. */

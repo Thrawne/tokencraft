@@ -252,3 +252,30 @@ test("shadows become effect styles, not variables", async () => {
   assert.equal(again.effects.updated, 9);
   assert.equal(env.effects.length, 9);
 });
+
+test("brands become variable modes; curves and transitions are skipped", async () => {
+  const env = mockFigma();
+  const { importTokens } = load(env.figma);
+  const tree = JSON.parse(JSON.stringify(fixture));
+  tree.$extensions["app.tokencraft"].brands = [{ name: "Kids", slug: "kids" }];
+  const firstRadius = Object.keys(tree.primitive.radius).find((k) => !k.startsWith("$") && tree.primitive.radius[k].$value);
+  tree.primitive.radius[firstRadius].$extensions = { "app.tokencraft": { modes: { "brand:kids": "21px" } } };
+  tree.primitive.easing = { $type: "cubicBezier", out: { $value: [0.23, 1, 0.32, 1] } };
+  tree.primitive.duration = { $type: "duration", base: { $value: "200ms" } };
+  tree.semantic.transition = { $type: "transition", enter: { $value: { duration: "{primitive.duration.base}", delay: "0ms", timingFunction: "{primitive.easing.out}" } } };
+
+  const r = await importTokens(tree);
+  eq(r.brands, ["Kids"]);
+  const prim = colOf(env, "Primitives");
+  eq(prim.modes.map((m) => m.name), ["Light", "Kids"]);
+  const radius = byName(env, `radius/${firstRadius}`);
+  assert.equal(radius.valuesByMode[prim.modes[1].modeId], 21);
+  // Spacing has no brand value, so the Kids mode repeats the main value.
+  const sp = [...env.variables.values()].find((v) => v.name.startsWith("spacing/"));
+  assert.equal(sp.valuesByMode[prim.modes[1].modeId], sp.valuesByMode[prim.modes[0].modeId]);
+  // Semantic didn't change for Kids, so it gets no Kids mode.
+  assert.ok(!colOf(env, "Semantic").modes.some((m) => m.name.startsWith("Kids")));
+  assert.ok(byName(env, "duration/base"));
+  assert.ok(!byName(env, "easing/out"));
+  assert.ok(!byName(env, "transition/enter"));
+});

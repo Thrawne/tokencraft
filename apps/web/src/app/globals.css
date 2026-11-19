@@ -287,3 +287,63 @@ input[type="color"]::-moz-color-swatch {
     animation: tc-view-fade 120ms ease;
   }
 }
+
+/* ── Canvas templates: motion from the user's own system tokens, never the app's ── */
+.tc-sys-press {
+  transition:
+    transform var(--transition-feedback),
+    background-color var(--transition-feedback),
+    border-color var(--transition-feedback),
+    color var(--transition-feedback),
+    filter var(--transition-feedback);
+}
+.tc-sys-press:hover {
+  filter: brightness(0.96);
+}
+.tc-sys-press:active {
+  transform: scale(0.97);
+}
+/* Menus and popovers: enter role in, exit role out; hidden once the exit has finished. */
+.tc-sys-pop {
+  opacity: 0;
+  transform: scale(0.96);
+  visibility: hidden;
+  transform-origin: var(--tc-origin, top right);
+  transition:
+    opacity var(--transition-exit),
+    transform var(--transition-exit),
+    visibility 0s linear var(--duration-fast);
+}
+.tc-sys-pop[data-open="true"] {
+  opacity: 1;
+  transform: none;
+  visibility: visible;
+  transition: opacity var(--transition-enter), transform var(--transition-enter);
+}
+/* Dialogs use the modal role; the scrim fades with them. */
+.tc-sys-modal,
+.tc-sys-scrim {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--transition-modal),
+    transform var(--transition-modal),
+    visibility 0s linear var(--duration-slow);
+}
+.tc-sys-modal {
+  transform: translateY(8px) scale(0.98);
+}
+.tc-sys-modal[data-open="true"],
+.tc-sys-scrim[data-open="true"] {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: opacity var(--transition-modal), transform var(--transition-modal);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tc-sys-press:active,
+  .tc-sys-pop,
+  .tc-sys-modal {
+    transform: none;
+  }
+}

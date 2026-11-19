@@ -1,6 +1,6 @@
 "use client";
 
-import { generateSpacing, SPACING_FULL, SPACING_PRESETS } from "@tokencraft/core";
+import { BREAKPOINT_NAMES, DEFAULT_BREAKPOINTS, generateSpacing, SPACING_FULL, SPACING_PRESETS } from "@tokencraft/core";
 import { useBuilder } from "@/lib/store";
 import { AddChip, Chip, Field, GhostButton, Label, NumberInput, Segmented, ChangeDot } from "../ui";
 
@@ -15,6 +15,8 @@ type Preset = keyof typeof SPACING_PRESETS | "custom";
 export function SpacingPanel() {
   const spacing = useBuilder((s) => s.config.spacing);
   const update = useBuilder((s) => s.update);
+  const breakpoints = useBuilder((s) => s.config.breakpoints ?? DEFAULT_BREAKPOINTS);
+  const bpEdited = BREAKPOINT_NAMES.some((n) => breakpoints[n] !== DEFAULT_BREAKPOINTS[n]);
   const scale = generateSpacing(spacing);
   const preset: Preset =
     (Object.entries(SPACING_PRESETS).find(([, p]) => p.base === spacing.base)?.[0] as Preset | undefined) ?? "custom";
@@ -89,6 +91,29 @@ export function SpacingPanel() {
               })
             }
           />
+        </div>
+      </Field>
+
+      <Field
+        label="Breakpoints"
+        help="The screen widths layouts change at, smallest first. Fluid headings reach full size at xl."
+        aside={bpEdited && <GhostButton onClick={() => update((d) => void (d.breakpoints = { ...DEFAULT_BREAKPOINTS }))}>Reset</GhostButton>}
+      >
+        <div className="grid grid-cols-4 gap-2">
+          {BREAKPOINT_NAMES.map((name, i) => (
+            <div key={name} className="flex flex-col gap-1.5">
+              <Label>{name}</Label>
+              <NumberInput
+                label={`Breakpoint ${name} in px`}
+                className="w-full"
+                value={breakpoints[name]}
+                // Each stays between its neighbours, so the order holds.
+                min={i ? breakpoints[BREAKPOINT_NAMES[i - 1]!] + 1 : 320}
+                max={i < BREAKPOINT_NAMES.length - 1 ? breakpoints[BREAKPOINT_NAMES[i + 1]!] - 1 : 2560}
+                onChange={(v) => update((d) => void (d.breakpoints = { ...breakpoints, [name]: v }))}
+              />
+            </div>
+          ))}
         </div>
       </Field>
 

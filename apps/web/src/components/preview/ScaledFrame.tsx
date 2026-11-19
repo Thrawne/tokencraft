@@ -52,7 +52,7 @@ export function ScaledFrame({
   }, [onMeasure]);
 
   return (
-    <div ref={outer} style={{ width: "100%", height: fill ? "100%" : undefined, overflow: fill ? "hidden" : undefined }}>
+    <div ref={outer} style={{ width: "100%", height: fill ? "100%" : undefined, overflow: fill ? "hidden" : undefined, containerType: "inline-size" }}>
       {frame && <FrameContext.Provider value={frame}>{children}</FrameContext.Provider>}
     </div>
   );

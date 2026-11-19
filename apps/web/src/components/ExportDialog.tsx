@@ -33,7 +33,7 @@ const CODE: Array<{ id: ExportFormat; label: string; body: string; Icon: Compone
  */
 export function ExportDialog({ onClose }: { onClose: () => void }) {
   const system = useBuilder((s) => s.system);
-  const config = useBuilder((s) => s.config);
+  const config = useBuilder((s) => s.doc);
   const [tab, setTab] = useState<Tab>("claude");
   const [format, setFormat] = useState<ExportFormat>("dtcg");
   const [values, setValues] = useState<DTCGValueFormat>("strings");

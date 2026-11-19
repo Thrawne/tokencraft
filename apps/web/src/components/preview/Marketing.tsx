@@ -1,7 +1,7 @@
 "use client";
 
 import { SysIcon } from "./SysIcon";
-import type { CSSProperties, ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { useFrame, type Band } from "./ScaledFrame";
 import { AreaChart, Avatar, Badge, Button, Card, Mark, Skel, fadeFoot, muted, text, v } from "./kit";
 
@@ -145,7 +145,7 @@ function Satellite() {
   );
 }
 
-function Hero() {
+function Hero({ onDemo }: { onDemo: () => void }) {
   const page = usePage();
   const { band } = useFrame();
   return (
@@ -176,7 +176,9 @@ function Hero() {
           Start free
           <SysIcon name="arrow-right" style={W(14)} />
         </Button>
-        <Button variant="secondary">Book a demo</Button>
+        <Button variant="secondary" onClick={onDemo}>
+          Book a demo
+        </Button>
       </span>
 
       {/* Product shot on a tinted plate */}
@@ -338,11 +340,70 @@ function Footer() {
   );
 }
 
-export function Marketing() {
+/** "Book a demo": a dialog that opens and closes with the system's modal transition. */
+function DemoDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+  const field: CSSProperties = {
+    ...text("body-sm"),
+    ...muted,
+    padding: `${v("input-padding-y")} ${v("input-padding-x")}`,
+    border: `1px solid ${v("input-border")}`,
+    borderRadius: v("input-radius"),
+  };
   return (
-    <div style={{ background: v("color-background"), color: v("color-foreground") }}>
+    <>
+      <div className="tc-sys-scrim" data-open={open} onClick={onClose} style={{ position: "absolute", inset: 0, zIndex: 10, background: "color-mix(in srgb, var(--color-neutral-900) 40%, transparent)" }} />
+      <div
+        role="dialog"
+        aria-label="Book a demo"
+        className="tc-sys-modal"
+        data-open={open}
+        style={{
+          position: "absolute",
+          top: 96,
+          left: "50%",
+          marginLeft: -200,
+          width: 400,
+          maxWidth: "calc(100% - 32px)",
+          zIndex: 11,
+          display: "flex",
+          flexDirection: "column",
+          gap: v("spacing-lg"),
+          padding: v("modal-padding"),
+          borderRadius: v("modal-radius"),
+          background: v("color-background"),
+          boxShadow: v("modal-shadow"),
+        }}
+      >
+        <span style={{ display: "flex", flexDirection: "column", gap: v("spacing-xs") }}>
+          <h3 style={{ ...text("h4"), color: v("color-foreground") }}>Book a demo</h3>
+          <p style={{ ...text("body-sm"), ...muted }}>A 20-minute walkthrough with someone from the team.</p>
+        </span>
+        <span style={field}>Work email</span>
+        <span style={field}>Team size</span>
+        <span style={{ display: "flex", justifyContent: "flex-end", gap: v("spacing-sm") }}>
+          <Button variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button onClick={onClose}>Book a time</Button>
+        </span>
+      </div>
+    </>
+  );
+}
+
+export function Marketing() {
+  const [demo, setDemo] = useState(false);
+  return (
+    <div style={{ background: v("color-background"), color: v("color-foreground"), position: "relative" }}>
+      <DemoDialog open={demo} onClose={() => setDemo(false)} />
       <Nav />
-      <Hero />
+      <Hero onDemo={() => setDemo(true)} />
       <Logos />
       <Features />
       <Stats />

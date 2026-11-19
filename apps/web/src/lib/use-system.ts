@@ -48,7 +48,8 @@ export function flipScalesForDark(vars: Record<string, string>): Record<string, 
  * reference some steps directly, so point each missing step at its nearest remaining one.
  */
 function withRemovedStepsFilled(vars: Record<string, string>): Record<string, string> {
-  const out = { ...vars };
+  // Fluid sizes follow the canvas width, not the window: vw → cqi (the canvas frame is a size container).
+  const out = Object.fromEntries(Object.entries(vars).map(([k, v]) => [k, v.startsWith("clamp(") ? v.replace(/vw\b/g, "cqi") : v]));
   for (const name of ["accent", "neutral", ...STATE_NAMES]) {
     const present = RAMP_STEPS.filter((st) => `--color-${name}-${st}` in vars);
     if (present.length === RAMP_STEPS.length || present.length === 0) continue;

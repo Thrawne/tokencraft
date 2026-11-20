@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { restoreFolder } from "@/lib/claude-folder";
 import { restoreLocalFonts } from "@/lib/local-fonts";
 import { startAccount, useAccount } from "@/lib/account";
+import { startAnalytics } from "@/lib/analytics";
 import { accountsEnabled } from "@/lib/supabase";
 import { getSystem, onLocalChange } from "@/lib/db";
 import { useBuilder } from "@/lib/store";
@@ -100,6 +101,7 @@ function Screen() {
 
   useEffect(() => {
     startAccount();
+    startAnalytics();
     // A system missing here may arrive with the next sync.
     return onLocalChange((c) => c.type === "pulled" && setPulled((n) => n + 1));
   }, []);

@@ -124,7 +124,8 @@ export function toBrandGuidelines(system: DesignSystem): Omit<ExportFile, "forma
   const darkVars = toCssVariables(dark);
   const t = config.typography;
   const local = t.localFonts ?? [];
-  const families = [...new Set([t.headingFamily, t.bodyFamily])];
+  // The fonts themselves, plus the Google stand-ins for any that aren't on Google Fonts.
+  const families = [...new Set([t.headingFamily, t.bodyFamily, ...[t.headingFamily, t.bodyFamily].filter((f) => local.includes(f)).map((f) => t.fontStandIns?.[f]).filter((f): f is string => !!f)])];
   const icons = iconLibrary(config);
   const date = new Date(system.updatedAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
   const fontLinks = families

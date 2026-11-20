@@ -1,3 +1,4 @@
+import { genericFor } from "./standin";
 import {
   generateNeutralRamp,
   generateRamp,
@@ -146,8 +147,8 @@ export function buildTokens(config: SystemConfig): TokenGroup {
   const primitiveFont: TokenGroup = {
     family: {
       $type: "fontFamily",
-      heading: { $value: [typography.headingFamily, "sans-serif"] },
-      body: { $value: [typography.bodyFamily, "sans-serif"] },
+      heading: { $value: familyStack(typography, typography.headingFamily) },
+      body: { $value: familyStack(typography, typography.bodyFamily) },
     },
     weight: fontWeights,
     size: fontSizes,
@@ -368,4 +369,10 @@ export function applyMode(tree: TokenGroup, mode: ColorMode): TokenGroup {
     return out;
   };
   return walk(tree);
+}
+
+/** "Nike Futura ND", "Jost", sans-serif: the brand font, its Google stand-in if it has one, the generic. */
+function familyStack(t: SystemConfig["typography"], family: string): string[] {
+  const standIn = (t.localFonts ?? []).includes(family) ? t.fontStandIns?.[family] : undefined;
+  return standIn ? [family, standIn, genericFor(standIn)] : [family, "sans-serif"];
 }

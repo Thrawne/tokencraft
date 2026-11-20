@@ -12,6 +12,7 @@ import { useGoogleFonts } from "@/lib/use-system";
 import { ExtractDialog } from "./ExtractDialog";
 import { FeedbackDialog } from "./Feedback";
 import { toast } from "@/lib/toast";
+import { previewStack, standInOf } from "@/lib/font-check";
 import { Logo } from "./Logo";
 
 function sessionStorageGet(key: string): string | null {
@@ -45,7 +46,7 @@ function Thumb({ config, compact = false }: { config: SystemConfig; compact?: bo
   return (
     <div className={`relative grid grid-cols-[1fr_auto] gap-3 overflow-hidden rounded-[8px] ${compact ? "h-24 p-3" : "h-36 p-4"}`} style={{ background: neutral[50] }}>
       <div className="flex flex-col justify-between">
-        <span style={{ fontFamily: `"${typography.headingFamily}", var(--font-sans)`, color: neutral[900], fontSize: compact ? 30 : 40, lineHeight: 1, letterSpacing: "-0.02em", fontWeight: 600 }}>Aa</span>
+        <span style={{ fontFamily: previewStack(typography, typography.headingFamily), color: neutral[900], fontSize: compact ? 30 : 40, lineHeight: 1, letterSpacing: "-0.02em", fontWeight: 600 }}>Aa</span>
         <span className="flex gap-1.5">
           <span className={compact ? "h-5 w-10" : "h-6 w-14"} style={{ background: color.accent, borderRadius: radius.md }} />
           <span className={compact ? "h-5 w-7" : "h-6 w-10"} style={{ background: "#fff", border: `1px solid ${neutral[200]}`, borderRadius: radius.md }} />
@@ -200,7 +201,7 @@ export function Library({ onOpen, onGuided }: { onOpen: (id: string) => void; on
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
   const [error, setError] = useState(false);
   const [creating, setCreating] = useState(false);
-  useGoogleFonts([...new Set((systems ?? []).map((s) => s.config.typography.headingFamily))], [
+  useGoogleFonts([...new Set((systems ?? []).flatMap((s) => [s.config.typography.headingFamily, standInOf(s.config.typography, s.config.typography.headingFamily) ?? ""]).filter(Boolean))], [
     ...new Set((systems ?? []).flatMap((s) => s.config.typography.localFonts ?? [])),
   ]);
 

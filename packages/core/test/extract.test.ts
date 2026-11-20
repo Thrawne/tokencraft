@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extractFromCss, extractFromPixels, googleFamiliesInHtml } from "../src";
+import { buildTokens, extractFromCss, extractFromPixels, googleFamiliesInHtml, resolveTree, usedFontFamilies } from "../src";
 
 const SITE = `
 :root { --brand-primary: #e11d48; --gray-100: #f4f4f5; --gray-800: #27272a; --radius: 10px; }
@@ -107,5 +107,28 @@ describe("extractFromCss: fonts that aren't text fonts", () => {
   it("skips East Asian system fonts listed ahead of the brand font", () => {
     const x = extractFromCss({ css: `h1 { font-family: "Hiragino Sans", "Indeed Sans", sans-serif; } body { font-family: "Indeed Sans", sans-serif; }` });
     expect(x.headingFamily.value).toBe("Indeed Sans");
+  });
+});
+
+const P = "primitive";
+
+describe("stand-in fonts for brand fonts that aren't on Google Fonts", () => {
+  const css = `body { font-family: "Nike Futura ND", "Helvetica Neue", sans-serif; } h1 { font-family: "Acme Text", Georgia, serif; }`;
+  const x = extractFromCss({ css }, { isGoogleFont: () => false });
+  it("picks a close Google Font, by name or by the site's own fallback", () => {
+    expect(x.config.typography.fontStandIns).toEqual({ "Nike Futura ND": "Jost", "Acme Text": "Source Serif 4" });
+  });
+  it("puts the brand font first and the stand-in second in the font stack", () => {
+    const r = resolveTree(buildTokens(x.config));
+    expect(r.get(`${P}.font.family.body`)?.value).toEqual(["Nike Futura ND", "Jost", "sans-serif"]);
+    expect(r.get(`${P}.font.family.heading`)?.value).toEqual(["Acme Text", "Source Serif 4", "serif"]);
+  });
+  it("loads the stand-ins from Google Fonts", () => {
+    expect(usedFontFamilies(resolveTree(buildTokens(x.config)))).toEqual(expect.arrayContaining(["Jost", "Source Serif 4"]));
+  });
+  it("leaves Google fonts alone", () => {
+    const y = extractFromCss({ css: `body { font-family: "Inter", sans-serif; }` }, { isGoogleFont: () => true });
+    expect(y.config.typography.fontStandIns).toBeUndefined();
+    expect(resolveTree(buildTokens(y.config)).get(`${P}.font.family.body`)?.value).toEqual(["Inter", "sans-serif"]);
   });
 });

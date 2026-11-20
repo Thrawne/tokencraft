@@ -114,9 +114,9 @@ export function usedFontFamilies(resolved: Map<string, ResolvedToken>): string[]
   const families = new Set<string>();
   for (const t of resolved.values()) {
     if (t.type !== "fontFamily") continue;
+    // Every named family in the stack: the font itself and any stand-in after it.
     const list = Array.isArray(t.value) ? t.value : [t.value];
-    const first = list[0];
-    if (typeof first === "string") families.add(first);
+    for (const f of list) if (typeof f === "string" && !/^(serif|sans-serif|monospace|system-ui|cursive)$/.test(f)) families.add(f);
   }
   return [...families];
 }

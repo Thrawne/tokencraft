@@ -4,6 +4,7 @@ export * from "./resolve";
 export * from "./color";
 export * from "./spacing";
 export * from "./typography";
+export * from "./standin";
 export * from "./build";
 export * from "./contrast";
 export * from "./randomize";

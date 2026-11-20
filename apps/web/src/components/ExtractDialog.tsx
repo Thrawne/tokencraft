@@ -5,6 +5,7 @@ import { ArrowLeft, Braces, Check, Globe, ImageIcon, Loader2, Upload, X } from "
 import { useEffect, useRef, useState } from "react";
 import { startSystem } from "@/lib/new-system";
 import { useGoogleFonts } from "@/lib/use-system";
+import { previewStack, standInOf, useFontAvailable } from "@/lib/font-check";
 
 type Source = "site" | "image" | "file";
 interface Result {
@@ -319,7 +320,8 @@ function Review({ result, onChange }: { result: Result; onChange: (r: Result) =>
   const [name, setName] = useState(result.name);
   const [busy, setBusy] = useState(false);
   const local = c.typography.localFonts ?? [];
-  useGoogleFonts([c.typography.headingFamily, c.typography.bodyFamily], local);
+  const standIns = Object.values(c.typography.fontStandIns ?? {});
+  useGoogleFonts([c.typography.headingFamily, c.typography.bodyFamily, ...standIns], local);
 
   const setAccent = (hex: string) => {
     const config: SystemConfig = structuredClone(c);
@@ -327,7 +329,6 @@ function Review({ result, onChange }: { result: Result; onChange: (r: Result) =>
     onChange({ ...result, extraction: { ...x, config, accent: { ...x.accent, value: hex, origin: "found", note: "Picked by you" } } });
   };
   const neutrals = generateNeutralRamp(c.color.accent, c.color.neutralTint);
-  const fontNote = (f: string) => (local.includes(f) ? " · not on Google Fonts, kept as a local font" : "");
 
   return (
     <div className="flex flex-col gap-4">
@@ -380,16 +381,16 @@ function Review({ result, onChange }: { result: Result; onChange: (r: Result) =>
           ))}
         </Row>
         <Row label="Headings" f={x.headingFamily}>
-          <span className="truncate text-[17px] leading-6" style={{ fontFamily: `"${c.typography.headingFamily}", var(--font-sans)` }}>
+          <span className="truncate text-[17px] leading-6" style={{ fontFamily: previewStack(c.typography, c.typography.headingFamily) }}>
             {c.typography.headingFamily}
           </span>
-          <span className="truncate text-help text-ink/50">{fontNote(c.typography.headingFamily)}</span>
+          <FontHere typography={c.typography} family={c.typography.headingFamily} />
         </Row>
         <Row label="Body" f={x.bodyFamily}>
-          <span className="truncate text-ui" style={{ fontFamily: `"${c.typography.bodyFamily}", var(--font-sans)` }}>
+          <span className="truncate text-ui" style={{ fontFamily: previewStack(c.typography, c.typography.bodyFamily) }}>
             {c.typography.bodyFamily}, {c.typography.baseSize}px
           </span>
-          <span className="truncate text-help text-ink/50">{fontNote(c.typography.bodyFamily)}</span>
+          <FontHere typography={c.typography} family={c.typography.bodyFamily} />
         </Row>
         <Row label="Corners" f={x.radius}>
           {(["sm", "md", "lg"] as const).map((k) => (
@@ -417,5 +418,18 @@ function Review({ result, onChange }: { result: Result; onChange: (r: Result) =>
         </button>
       </div>
     </div>
+  );
+}
+
+/** Beside an imported font: is it on this computer, and if not, what's standing in for it. */
+function FontHere({ typography, family }: { typography: SystemConfig["typography"]; family: string }) {
+  const standIn = standInOf(typography, family);
+  const here = useFontAvailable(family);
+  if (!(typography.localFonts ?? []).includes(family) || here === null) return null;
+  const text = here ? "installed on this computer" : standIn ? `not on Google Fonts, shown in ${standIn}` : "not on Google Fonts or this computer";
+  return (
+    <span className="truncate text-help text-ink/50" title={here ? `You have ${family} installed. Anyone without it sees ${standIn ?? "a default font"}.` : `${family} isn’t on Google Fonts or this computer. ${standIn ? `${standIn} is the closest Google Font.` : ""}`}>
+      · {text}
+    </span>
   );
 }

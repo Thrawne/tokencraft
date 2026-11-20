@@ -1,3 +1,4 @@
+import { standInFor, type FontGeneric } from "./standin";
 /**
  * Extraction: a starting system from something that already exists, a live website's CSS
  * or an image (a logo, a screenshot, a moodboard). Pure functions: the web app fetches the
@@ -226,6 +227,8 @@ export function extractFromCss(src: CssSource, opts: ExtractOptions = {}): Extra
 
   const colors: Weighted[] = [];
   const families = { heading: new Map<string, number>(), body: new Map<string, number>() };
+  /** What each family's own stack falls back to, a hint for choosing its stand-in. */
+  const generics = new Map<string, FontGeneric>();
   const radii: number[] = [];
   const gaps: number[] = [];
   const bodySizes: number[] = [];
@@ -282,6 +285,10 @@ export function extractFromCss(src: CssSource, opts: ExtractOptions = {}): Extra
           const name = cleanFamily(fam);
           if (/mono|code/i.test(prop + (refName ?? "") + name)) continue;
           if (ICON_FONT.test(name) || ICON_SELECTOR.test(sel)) continue;
+          if (!generics.has(name)) {
+            const stack = fontVar ? resolve(value) : value;
+            generics.set(name, /\bmonospace\b/.test(stack) ? "mono" : /(^|[\s,"'])serif\b/.test(stack) ? "serif" : "sans");
+          }
           const hint = prop + (refName ?? "");
           const headingHint = /heading|display|title|(^|-)h[1-3](-|$)/.test(hint);
           if (isHeading || headingHint) bump(families.heading, name, 3);
@@ -338,7 +345,7 @@ export function extractFromCss(src: CssSource, opts: ExtractOptions = {}): Extra
   const spacing: Finding<"4pt" | "8pt"> =
     gaps.length >= 6 ? { value: on8 / gaps.length >= 0.75 ? "8pt" : "4pt", origin: "found", note: `${on4} of ${gaps.length} values on a 4px grid` } : { value: "4pt", origin: "default" };
 
-  const config = build(base, { ...picked, headingFamily, bodyFamily, baseSize, radius, spacing }, opts);
+  const config = build(base, { ...picked, headingFamily, bodyFamily, baseSize, radius, spacing }, opts, generics);
   return { config, ...picked, headingFamily, bodyFamily, baseSize, radius, spacing };
 }
 
@@ -397,7 +404,7 @@ export function extractFromPixels(rgba: ArrayLike<number>): Extraction {
 
 /* ───────────────────────────── assemble ───────────────────────────── */
 
-function build(base: SystemConfig, f: Omit<Extraction, "config">, opts: ExtractOptions = {}): SystemConfig {
+function build(base: SystemConfig, f: Omit<Extraction, "config">, opts: ExtractOptions = {}, generics = new Map<string, FontGeneric>()): SystemConfig {
   const config = structuredClone(base);
   config.color.accent = f.accent.value;
   config.color.neutralTint = f.neutralTint.value;
@@ -409,7 +416,10 @@ function build(base: SystemConfig, f: Omit<Extraction, "config">, opts: ExtractO
   if (f.spacing.value === "8pt") config.spacing = { base: 8, max: 128, add: [], remove: [] };
   // Fonts that aren't on Google Fonts are the site's own: keep them local so we never fetch them.
   if (opts.isGoogleFont) {
-    config.typography.localFonts = [...new Set([f.headingFamily, f.bodyFamily].filter((x) => x.origin === "found" && !opts.isGoogleFont!(x.value)).map((x) => x.value))];
+    const local = [...new Set([f.headingFamily, f.bodyFamily].filter((x) => x.origin === "found" && !opts.isGoogleFont!(x.value)).map((x) => x.value))];
+    config.typography.localFonts = local;
+    // Something close from Google Fonts for everyone who doesn't have the brand font.
+    if (local.length) config.typography.fontStandIns = Object.fromEntries(local.map((name) => [name, standInFor(name, generics.get(name))]));
   }
   return config;
 }

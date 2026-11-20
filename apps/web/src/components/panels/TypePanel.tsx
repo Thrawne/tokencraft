@@ -20,6 +20,7 @@ import { useBuilder } from "@/lib/store";
 import { useSystem } from "@/lib/use-system";
 import { Field, GhostButton, LockToggle, MetricField, NumberInput, Segmented, ToggleRow, ChangeDot } from "../ui";
 import { FontPicker } from "./FontPicker";
+import { StandInNote } from "../StandInNote";
 
 /** Set a font role and keep `localFonts` listing exactly the non-Google families in use. */
 function setFamily(d: SystemConfig, role: "headingFamily" | "bodyFamily", family: string, local: boolean) {
@@ -29,6 +30,8 @@ function setFamily(d: SystemConfig, role: "headingFamily" | "bodyFamily", family
   else list.delete(family);
   t[role] = family;
   t.localFonts = [...list].filter((f) => f === t.headingFamily || f === t.bodyFamily);
+  // A stand-in belongs to an imported brand font: drop it once that font is no longer used.
+  if (t.fontStandIns) t.fontStandIns = Object.fromEntries(Object.entries(t.fontStandIns).filter(([f]) => t.localFonts!.includes(f)));
 }
 
 const MOOD_LABEL: Record<FontPairing["mood"], string> = {
@@ -300,6 +303,7 @@ export function TypePanel() {
             <LockToggle lockKey="headingFont" />
           </span>
           <FontPicker label="Heading font" value={type.headingFamily} onChange={(f, local) => update((d) => setFamily(d, "headingFamily", f, local))} />
+          <StandInNote typography={type} family={type.headingFamily} />
         </div>
         <div className="flex flex-col gap-2">
           <span className="flex items-center justify-between">
@@ -307,6 +311,7 @@ export function TypePanel() {
             <LockToggle lockKey="bodyFont" />
           </span>
           <FontPicker label="Body font" value={type.bodyFamily} onChange={(f, local) => update((d) => setFamily(d, "bodyFamily", f, local))} />
+          {type.bodyFamily !== type.headingFamily && <StandInNote typography={type} family={type.bodyFamily} />}
         </div>
         <PairingSuggestions />
       </Field>

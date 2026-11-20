@@ -56,10 +56,11 @@ const hex = (t?: ResolvedToken) => ((t?.value as ColorValue | undefined)?.hex ??
 const px = (t?: ResolvedToken) => (t?.value as DimensionValue | undefined)?.value;
 
 /** A concise guide Claude can follow when building UI with this system. */
-function fontSource(heading: string, body: string, local: string[]): string {
+function fontSource(heading: string, body: string, local: string[], standIns: Record<string, string> = {}): string {
   const self = [...new Set([heading, body])].filter((f) => local.includes(f));
   if (!self.length) return "Both load from Google Fonts.";
-  return `${self.join(" and ")} ${self.length > 1 ? "are" : "is"} not on Google Fonts: self-host ${self.length > 1 ? "them" : "it"} with @font-face.${self.length < new Set([heading, body]).size ? " The other loads from Google Fonts." : ""}`;
+  const fallback = self.filter((f) => standIns[f]).map((f) => `${f} falls back to ${standIns[f]} (Google Fonts) where it isn't installed.`);
+  return `${self.join(" and ")} ${self.length > 1 ? "are" : "is"} not on Google Fonts: self-host ${self.length > 1 ? "them" : "it"} with @font-face.${self.length < new Set([heading, body]).size ? " The other loads from Google Fonts." : ""}${fallback.length ? " " + fallback.join(" ") : ""}`;
 }
 
 export function toUsageGuide(system: DesignSystem): string {
@@ -93,7 +94,7 @@ export function toUsageGuide(system: DesignSystem): string {
     lines.push(`| ${role} | \`${v(tok.path)}\` | ${hex(tok)} | ${ROLE_USAGE[role] ?? ""} |`);
   }
 
-  lines.push("", "## Typography", "", `Headings: **${t.headingFamily}**. Body: **${t.bodyFamily}**. ${fontSource(t.headingFamily, t.bodyFamily, t.localFonts ?? [])} Base size ${t.baseSize}px, scale ratio ${t.scaleRatio}.`, "");
+  lines.push("", "## Typography", "", `Headings: **${t.headingFamily}**. Body: **${t.bodyFamily}**. ${fontSource(t.headingFamily, t.bodyFamily, t.localFonts ?? [], t.fontStandIns)} Base size ${t.baseSize}px, scale ratio ${t.scaleRatio}.`, "");
   lines.push("| Style | Size / line-height | Weight | Tracking | CSS class |", "|---|---|---|---|---|");
   for (const tok of r.values()) {
     if (tok.type !== "typography") continue;

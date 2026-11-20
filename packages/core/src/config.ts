@@ -87,6 +87,12 @@ export interface TypographyConfig {
    */
   localFonts?: string[];
   /**
+   * For each local font, the closest Google Font (Nike Futura ND → Jost). It comes second in
+   * the font stack: people with the real font installed see it, everyone else sees the
+   * stand-in rather than the browser default. Optional, so older systems load.
+   */
+  fontStandIns?: Record<string, string>;
+  /**
    * Fluid headings: sizes shrink smoothly on small screens, from the desktop size down to
    * the size the mobile scale ratio gives at 360px wide. Optional so older systems load (off).
    */

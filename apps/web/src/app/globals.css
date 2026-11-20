@@ -347,3 +347,311 @@ input[type="color"]::-moz-color-swatch {
     transform: none;
   }
 }
+
+/* Landing: the "live" dot on a share link breathes outwards. */
+.tc-live-ping {
+  animation: tc-live-ping 2.4s var(--ease-out) infinite;
+}
+@keyframes tc-live-ping {
+  0% { transform: scale(1); opacity: 0.6; }
+  70%, 100% { transform: scale(2.6); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tc-live-ping { animation: none; display: none; }
+}
+
+/* ---------- Landing page motion ---------- */
+
+/* Hero entrance: each piece rises out of a soft blur, staggered by --d. */
+.lp-in {
+  animation: lp-rise 800ms var(--ease-out) both;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes lp-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+    filter: blur(6px);
+  }
+}
+
+/* Scroll reveal: only things below the fold get data-shown="false" (set by JS), so the page
+   never depends on script to be visible. */
+[data-reveal] {
+  transition:
+    opacity 600ms var(--ease-out),
+    transform 800ms var(--ease-out);
+  transition-delay: var(--d, 0ms);
+}
+[data-reveal][data-shown="false"] {
+  opacity: 0;
+  transform: translateY(18px);
+}
+
+/* Cards lift a touch under a mouse (never on touch, where hover sticks). */
+@media (hover: hover) {
+  /* The lift uses `translate`, so it never fights the reveal's `transform`. */
+  .lp-card {
+    transition:
+      opacity 600ms var(--ease-out),
+      transform 800ms var(--ease-out),
+      translate 300ms var(--ease-out),
+      box-shadow 300ms var(--ease-out);
+    transition-delay: var(--d, 0ms), var(--d, 0ms), 0ms, 0ms;
+  }
+  .lp-card:hover {
+    translate: 0 -3px;
+    box-shadow: 0 0 0 1px rgb(23 23 23 / 0.08), 0 12px 24px -12px rgb(23 23 23 / 0.18);
+  }
+  .group:hover .lp-arrow {
+    transform: translateX(3px);
+  }
+  .lp-swatch:hover {
+    transform: scale(1.12);
+  }
+}
+.lp-arrow {
+  transition: transform 200ms var(--ease-out);
+}
+.lp-swatch {
+  transition:
+    transform 160ms var(--ease-out),
+    box-shadow 200ms var(--ease-out);
+}
+.lp-swatch:active {
+  transform: scale(0.9) !important;
+}
+
+/* Segmented controls: one indicator glides to the picked option. */
+.lp-glide {
+  transition:
+    transform 260ms var(--ease-out),
+    width 260ms var(--ease-out);
+}
+
+/* Nav gains a hairline shadow once the page scrolls under it. */
+.lp-nav {
+  transition: box-shadow 200ms ease, border-color 200ms ease;
+}
+.lp-nav[data-scrolled="true"] {
+  box-shadow: 0 6px 20px -12px rgb(23 23 23 / 0.2);
+}
+
+/* Small label swaps (Copy → Copied): the old word blurs out as the new one arrives. */
+.lp-swap {
+  display: inline-grid;
+}
+.lp-swap > * {
+  grid-area: 1 / 1;
+  transition:
+    opacity 180ms var(--ease-out),
+    transform 220ms var(--ease-out),
+    filter 180ms var(--ease-out);
+}
+.lp-swap > [data-on="false"] {
+  opacity: 0;
+  transform: translateY(4px) scale(0.96);
+  filter: blur(2px);
+}
+
+/* FAQ answers open by height, without measuring. */
+.lp-acc {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 300ms var(--ease-out);
+}
+.lp-acc[data-open="true"] {
+  grid-template-rows: 1fr;
+}
+.lp-acc > div {
+  overflow: hidden;
+}
+.lp-acc > div > * {
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity 200ms ease, transform 300ms var(--ease-out);
+}
+.lp-acc[data-open="true"] > div > * {
+  opacity: 1;
+  transform: none;
+  transition-delay: 60ms;
+}
+
+/* Closing call to action: the mood dots rise in a wave on hover. */
+.lp-dots > span {
+  transition: transform 400ms var(--ease-out);
+  transition-delay: calc(var(--i) * 35ms);
+}
+@media (hover: hover) {
+  .group:hover .lp-dots > span {
+    transform: translateY(-6px);
+  }
+}
+
+/* Spinner for "Start with this". */
+.lp-spin {
+  animation: lp-spin 700ms linear infinite;
+}
+@keyframes lp-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-in {
+    animation: lp-fade 300ms ease both;
+  }
+  @keyframes lp-fade {
+    from {
+      opacity: 0;
+    }
+  }
+  [data-reveal][data-shown="false"] {
+    opacity: 1;
+    transform: none;
+  }
+  .lp-card:hover {
+    translate: none;
+  }
+  .group:hover .lp-arrow,
+  .group:hover .lp-dots > span,
+  .lp-swatch:hover {
+    transform: none;
+  }
+  .lp-acc,
+  .lp-acc > div > *,
+  .lp-glide {
+    transition: none;
+  }
+  .lp-swap > * {
+    transform: none !important;
+    filter: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Tiles still respond to hover and clicks, but by switching state, not moving. */
+  .lp-card *,
+  .lp-card,
+  .lp-cell * {
+    transition-duration: 1ms !important;
+    transition-delay: 0ms !important;
+  }
+}
+
+/* Hero: the style name arrives with each change. */
+.lp-name-in {
+  animation: lp-name-in 400ms var(--ease-out);
+}
+@keyframes lp-name-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+    filter: blur(3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-name-in {
+    animation: none;
+  }
+}
+
+/* Import tile: a text caret. */
+.lp-caret {
+  animation: lp-caret 1s steps(1) infinite;
+}
+@keyframes lp-caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+/*
+ * Landing page palette, after family.co: warm greys instead of cool ones, so the page reads
+ * soft and friendly. Same token names as the app, so every class keeps working.
+ */
+.lp-root {
+  --color-ink: #2f2e2c;
+  --color-paper: #fefefd;
+  --color-raised: #ffffff;
+  --color-g-25: #f9f8f6;
+  --color-g-50: #f3f2ef;
+  --color-g-100: #e8e6e2;
+  --color-g-150: #eeece8;
+  --color-g-300: #b3b0aa;
+  --color-g-400: #94918b;
+  --color-g-500: #7a7772;
+  --color-g-600: #5f5c58;
+  --color-g-800: #3a3936;
+  --color-g-900: #22211f;
+  --shadow-btn: 0 0 0 1px rgb(47 46 44 / 0.06), 0 1px 3px rgb(47 46 44 / 0.08);
+  --shadow-dialog: 0 4px 6px -4px rgb(47 46 44 / 0.1), 0 10px 15px -3px rgb(47 46 44 / 0.08), 0 0 0 1px rgb(47 46 44 / 0.07);
+  --shadow-primary: 0 0 0 1px #2f2e2c, 0 1px 3px rgb(47 46 44 / 0.1), inset 0 -1px 0 rgb(254 254 253 / 0.12);
+  --shadow-ring: 0 0 0 1px rgb(47 46 44 / 0.07);
+  background: var(--color-paper);
+}
+
+/* Hero pill: floats over the viewport while the hero is on screen, slides away after. */
+.lp-float {
+  transition:
+    transform 450ms var(--ease-out),
+    opacity 300ms var(--ease-out);
+}
+.lp-float[data-shown="false"] {
+  transform: translateY(calc(100% + 24px));
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-float {
+    transition: opacity 200ms ease;
+  }
+  .lp-float[data-shown="false"] {
+    transform: none;
+  }
+}
+
+/*
+ * The page's one dark band (Exports). Same token names, warm dark values, so every class
+ * inside keeps working; the scenes inside draw their own light windows on top.
+ */
+.lp-dark {
+  --color-ink: #f2f0ec;
+  --color-paper: #171614;
+  --color-raised: #22211e;
+  --color-g-25: #1c1b19;
+  --color-g-50: #2a2926;
+  --color-g-100: #33312e;
+  --shadow-btn: 0 0 0 1px rgb(255 255 255 / 0.1), 0 1px 3px rgb(0 0 0 / 0.4);
+  --shadow-ring: 0 0 0 1px rgb(255 255 255 / 0.08);
+  color-scheme: dark;
+}
+
+/* Hatched band between export rows, as on navattic.com. */
+.lp-hatch {
+  background-image: repeating-linear-gradient(135deg, var(--color-g-100) 0 1px, transparent 1px 9px);
+  background-color: var(--color-g-25);
+}
+
+/* Code scene: a file's lines arrive softly when its tab opens. */
+.lp-code-in > * {
+  animation: lp-code-in 420ms var(--ease-out) both;
+}
+.lp-code-in > *:nth-child(2) { animation-delay: 30ms; }
+.lp-code-in > *:nth-child(3) { animation-delay: 60ms; }
+.lp-code-in > *:nth-child(4) { animation-delay: 90ms; }
+.lp-code-in > *:nth-child(5) { animation-delay: 120ms; }
+.lp-code-in > *:nth-child(6) { animation-delay: 150ms; }
+.lp-code-in > *:nth-child(7) { animation-delay: 180ms; }
+.lp-code-in > *:nth-child(8) { animation-delay: 210ms; }
+@keyframes lp-code-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-code-in > * {
+    animation: none;
+  }
+}

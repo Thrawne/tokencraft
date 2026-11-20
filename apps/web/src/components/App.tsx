@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { decodeShare } from "@tokencraft/core";
 import { restoreFolder } from "@/lib/claude-folder";
 import { restoreLocalFonts } from "@/lib/local-fonts";
 import { startAccount, useAccount } from "@/lib/account";
@@ -18,12 +19,18 @@ import { SmallScreenNotice } from "./SmallScreenNotice";
 /**
  * Routes by hash: "" → library, "#/new" → guided setup, "#/s/<id>" → that system in the
  * builder, "#/view/<code>" → a shared snapshot, "#/share/<id>" → a live link; both read-only.
+ * "#/start/<code>" starts a new system from a snapshot code (the landing page's playground).
  */
 const NEW = "new";
 const VIEW = "view:";
 const LIVE = "live:";
+const START = "start:";
+/** Codes already turned into a system (effects can run twice in development). */
+const started = new Set<string>();
 function idFromHash(): string | null {
   if (window.location.hash === "#/new") return NEW;
+  const start = /^#\/start\/([\w-]+)$/.exec(window.location.hash);
+  if (start) return START + start[1];
   const live = /^#\/share\/([A-Za-z0-9]+)$/.exec(window.location.hash);
   if (live) return LIVE + live[1];
   const shared = /^#\/view\/([\w-]+)$/.exec(window.location.hash);
@@ -121,6 +128,17 @@ function Screen() {
   useEffect(() => {
     if (route === undefined) return;
     if (route?.startsWith(VIEW) || route?.startsWith(LIVE)) return; // SharedView opens it
+    if (route?.startsWith(START)) {
+      const code = route.slice(START.length);
+      if (started.has(code)) return;
+      started.add(code);
+      // Leave no #/start entry behind, so Back doesn't make a second copy.
+      window.history.replaceState(null, "", window.location.pathname);
+      decodeShare(code)
+        .then((s) => startSystem(s.name, s.config))
+        .catch(() => (window.location.hash = "#/new"));
+      return;
+    }
     if (route === null || route === NEW) {
       useBuilder.getState().close();
       return;
@@ -148,6 +166,7 @@ function Screen() {
   if (route === undefined) return null;
   if (route?.startsWith(VIEW)) return <SharedView key={route} code={route.slice(VIEW.length)} />;
   if (route?.startsWith(LIVE)) return <SharedView key={route} liveId={route.slice(LIVE.length)} />;
+  if (route?.startsWith(START)) return null; // creating it
   if (route === NEW) return <Onboarding onSkip={() => void startSystem("My first system")} />;
   if (route && missing) {
     return (

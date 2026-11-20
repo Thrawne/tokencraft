@@ -113,7 +113,7 @@ const FIGURES: Array<[string, string, string, State]> = [
   ["Open incidents", "04", "-12%", "destructive"],
   ["Awaiting your review", "03", "+0%", "warning"],
   ["Resolved", "12", "+25%", "success"],
-  ["Resolved", "12", "+25%", "success"],
+  ["Escalated", "02", "-50%", "success"],
   ["Mean time to resolve", "42 min", "+42%", "success"],
 ];
 

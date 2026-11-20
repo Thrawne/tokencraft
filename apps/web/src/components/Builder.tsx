@@ -10,6 +10,8 @@ import { BrandMenu, BrandNote } from "./BrandMenu";
 import { Canvas } from "./Canvas";
 import { ExportDialog } from "./ExportDialog";
 import { ShareDialog } from "./ShareDialog";
+import { AccountButton } from "./Account";
+import { useAccount } from "@/lib/account";
 import { ChevronsUpDown, CloudCheck, Dices, Download2, Lock2, LogoMark, SidebarLeft } from "./icons";
 import { ColorPanel } from "./panels/ColorPanel";
 import { RadiusPanel } from "./panels/RadiusPanel";
@@ -55,7 +57,18 @@ function SystemName() {
 /** Cloud icon: saved, saving (pulsing) or failed. */
 function SaveStatus() {
   const state = useBuilder((s) => s.saveState);
-  const label = state === "saving" ? "Saving…" : state === "error" ? "Couldn’t save in this browser" : "Saved in this browser";
+  const user = useAccount((s) => s.user);
+  const sync = useAccount((s) => s.sync);
+  const label =
+    state === "saving"
+      ? "Saving…"
+      : state === "error"
+        ? "Couldn’t save in this browser"
+        : !user
+          ? "Saved in this browser"
+          : sync === "offline"
+            ? "Saved in this browser. It syncs to your account when you’re back online"
+            : "Saved to your account";
   return (
     <span title={label} aria-live="polite" aria-label={label} className={`flex ${state === "error" ? "text-fail" : state === "saving" ? "animate-pulse text-g-400" : "text-g-400"}`}>
       <CloudCheck size={16} />
@@ -268,6 +281,7 @@ export function Builder() {
           <button onClick={() => setExporting(true)} className="tc-press flex h-8 items-center gap-2 whitespace-nowrap rounded-[12px] bg-ink px-3 text-[14px] tracking-[-0.008em] text-paper">
             <Download2 size={16} /> Export
           </button>
+          <AccountButton />
         </span>
       </header>
 

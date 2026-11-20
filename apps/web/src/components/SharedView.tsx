@@ -3,6 +3,7 @@
 import { decodeShare, toBrandGuidelines, type DesignSystem } from "@tokencraft/core";
 import { Copy, Printer } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { fetchLiveShare } from "@/lib/account";
 import { startSystem } from "@/lib/new-system";
 import { useBuilder } from "@/lib/store";
 import { useGoogleFonts, useSystem } from "@/lib/use-system";
@@ -13,7 +14,7 @@ import { LogoMark } from "./icons";
 type Tab = "preview" | "guidelines";
 
 /** The page behind a share link: the system on the canvas, or as brand guidelines. Read-only. */
-function Viewer({ sharedAt }: { sharedAt: string }) {
+function Viewer({ sharedAt, live }: { sharedAt: string; live: boolean }) {
   const system = useBuilder((s) => s.system)!;
   const { fonts } = useSystem();
   useGoogleFonts(fonts);
@@ -36,7 +37,7 @@ function Viewer({ sharedAt }: { sharedAt: string }) {
             <LogoMark size={22} />
           </a>
           <span className="truncate text-[14px] tracking-[-0.01em] text-ink">{system.name}</span>
-          <span className="hidden whitespace-nowrap rounded-full bg-g-50 px-2 py-0.5 text-[12px] text-g-600 sm:inline">View only · shared {date}</span>
+          <span className="hidden whitespace-nowrap rounded-full bg-g-50 px-2 py-0.5 text-[12px] text-g-600 sm:inline">{live ? `View only · updated ${date}` : `View only · shared ${date}`}</span>
         </div>
         <div role="tablist" aria-label="Shared view" className="flex rounded-[12px] bg-g-50 p-1">
           {(
@@ -85,14 +86,20 @@ function Viewer({ sharedAt }: { sharedAt: string }) {
   );
 }
 
-/** Decodes the link, opens it read-only, and shows a plain message if the link is broken. */
-export function SharedView({ code }: { code: string }) {
+/**
+ * Opens a shared system read-only: a snapshot packed into the link (`code`), or a live link
+ * (`liveId`) that always shows the latest saved version. A plain message if it won't open.
+ */
+export function SharedView({ code, liveId }: { code?: string; liveId?: string }) {
   const [state, setState] = useState<{ sharedAt: string } | { error: string } | null>(null);
   const open = useBuilder((s) => s.system);
 
   useEffect(() => {
     let live = true;
-    decodeShare(code).then(
+    const load = liveId
+      ? fetchLiveShare(liveId).then((s) => ({ name: s.name, config: s.config, sharedAt: s.updatedAt }))
+      : decodeShare(code!);
+    load.then(
       (shared) => {
         if (!live) return;
         const system: DesignSystem = {
@@ -113,7 +120,7 @@ export function SharedView({ code }: { code: string }) {
       live = false;
       useBuilder.getState().close();
     };
-  }, [code]);
+  }, [code, liveId]);
 
   if (state && "error" in state) {
     return (
@@ -126,5 +133,5 @@ export function SharedView({ code }: { code: string }) {
     );
   }
   if (!state || !open) return null;
-  return <Viewer sharedAt={state.sharedAt} />;
+  return <Viewer sharedAt={state.sharedAt} live={!!liveId} />;
 }

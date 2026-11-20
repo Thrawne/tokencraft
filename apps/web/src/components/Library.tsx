@@ -4,7 +4,9 @@ import { duplicateSystem, slugify, generateNeutralRamp, generateRamp, STARTER_PR
 import { Copy, FilePlus2, ListChecks, ScanSearch, MoreHorizontal, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { mirrorSystem, unmirrorSystem } from "@/lib/claude-folder";
-import { deleteSystem, listSystems, putSystem } from "@/lib/db";
+import { useAccount } from "@/lib/account";
+import { deleteSystem, listSystems, onLocalChange, putSystem } from "@/lib/db";
+import { AccountButton } from "./Account";
 import { startSystem } from "@/lib/new-system";
 import { useGoogleFonts } from "@/lib/use-system";
 import { ExtractDialog } from "./ExtractDialog";
@@ -100,6 +102,7 @@ function CardMenu({ onRename, onDuplicate, onDelete }: { onRename: () => void; o
 }
 
 function ConfirmDelete({ system, onCancel, onConfirm }: { system: DesignSystem; onCancel: () => void; onConfirm: () => void }) {
+  const synced = !!useAccount((s) => s.user);
   const cancel = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     cancel.current?.focus();
@@ -118,7 +121,9 @@ function ConfirmDelete({ system, onCancel, onConfirm }: { system: DesignSystem; 
         <h2 id="del-title" className="text-label">
           Delete “{system.name}”?
         </h2>
-        <p className="text-help text-ink/64">It’s removed from this browser and can’t be recovered.</p>
+        <p className="text-help text-ink/64">
+          {synced ? "It’s removed from your account and every computer you’re signed in on, and can’t be recovered." : "It’s removed from this browser and can’t be recovered."}
+        </p>
         <div className="mt-4 flex justify-between gap-2">
           <button ref={cancel} onClick={onCancel} className="tc-press h-9 rounded-control px-3 text-ui shadow-ring hover:bg-ink/[0.03]">
             Cancel
@@ -214,6 +219,13 @@ function NewSystemDialog({ count, onGuided, onClose }: { count: number; onGuided
   );
 }
 
+function WhereSaved() {
+  const user = useAccount((s) => s.user);
+  const ready = useAccount((s) => s.ready);
+  if (!ready) return null;
+  return <span className="text-help text-ink/50">{user ? "Synced to your account" : "Saved in this browser"}</span>;
+}
+
 export function Library({ onOpen, onGuided }: { onOpen: (id: string) => void; onGuided: () => void }) {
   const [systems, setSystems] = useState<DesignSystem[] | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
@@ -228,7 +240,12 @@ export function Library({ onOpen, onGuided }: { onOpen: (id: string) => void; on
     listSystems()
       .then(setSystems)
       .catch(() => (setError(true), setSystems([])));
-  useEffect(() => void refresh(), []);
+  useEffect(() => {
+    void refresh();
+    // Systems that arrive from (or are deleted on) another computer.
+    const off = onLocalChange((c) => c.type === "pulled" && void refresh());
+    return () => void off();
+  }, []);
 
   // First visit: nothing saved yet, so go straight to the guided setup.
   const firstRun = systems !== null && systems.length === 0 && !error;
@@ -248,7 +265,10 @@ export function Library({ onOpen, onGuided }: { onOpen: (id: string) => void; on
           <Logo />
           <span className="text-ui">TokenCraft</span>
         </span>
-        <span className="text-help text-ink/50">Saved in this browser</span>
+        <span className="flex items-center gap-3">
+          <WhereSaved />
+          <AccountButton />
+        </span>
       </header>
 
       <main className="min-h-0 flex-1 overflow-auto px-6 pb-12">

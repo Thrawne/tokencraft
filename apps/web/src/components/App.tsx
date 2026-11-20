@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { restoreFolder } from "@/lib/claude-folder";
 import { restoreLocalFonts } from "@/lib/local-fonts";
-import { getSystem } from "@/lib/db";
+import { startAccount, useAccount } from "@/lib/account";
+import { accountsEnabled } from "@/lib/supabase";
+import { getSystem, onLocalChange } from "@/lib/db";
 import { useBuilder } from "@/lib/store";
 import { Builder } from "./Builder";
 import { Library } from "./Library";
@@ -14,12 +16,15 @@ import { SmallScreenNotice } from "./SmallScreenNotice";
 
 /**
  * Routes by hash: "" → library, "#/new" → guided setup, "#/s/<id>" → that system in the
- * builder, "#/view/<code>" → a shared snapshot, read-only.
+ * builder, "#/view/<code>" → a shared snapshot, "#/share/<id>" → a live link; both read-only.
  */
 const NEW = "new";
 const VIEW = "view:";
+const LIVE = "live:";
 function idFromHash(): string | null {
   if (window.location.hash === "#/new") return NEW;
+  const live = /^#\/share\/([A-Za-z0-9]+)$/.exec(window.location.hash);
+  if (live) return LIVE + live[1];
   const shared = /^#\/view\/([\w-]+)$/.exec(window.location.hash);
   if (shared) return VIEW + shared[1];
   const m = /^#\/s\/([\w-]+)$/.exec(window.location.hash);
@@ -79,7 +84,7 @@ function useFocusModality() {
 function SmallScreenGate() {
   const [shared, setShared] = useState(true);
   useEffect(() => {
-    const sync = () => setShared(window.location.hash.startsWith("#/view/"));
+    const sync = () => setShared(/^#\/(view|share)\//.test(window.location.hash));
     sync();
     window.addEventListener("hashchange", sync);
     return () => window.removeEventListener("hashchange", sync);
@@ -91,6 +96,13 @@ function Screen() {
   const system = useBuilder((s) => s.system);
   const [route, setRoute] = useState<string | null | undefined>(undefined);
   const [missing, setMissing] = useState(false);
+  const [pulled, setPulled] = useState(0);
+
+  useEffect(() => {
+    startAccount();
+    // A system missing here may arrive with the next sync.
+    return onLocalChange((c) => c.type === "pulled" && setPulled((n) => n + 1));
+  }, []);
 
   useEffect(() => {
     void restoreFolder();
@@ -106,7 +118,7 @@ function Screen() {
 
   useEffect(() => {
     if (route === undefined) return;
-    if (route?.startsWith(VIEW)) return; // SharedView opens it
+    if (route?.startsWith(VIEW) || route?.startsWith(LIVE)) return; // SharedView opens it
     if (route === null || route === NEW) {
       useBuilder.getState().close();
       return;
@@ -125,7 +137,7 @@ function Screen() {
     return () => {
       live = false;
     };
-  }, [route]);
+  }, [route, pulled]);
 
   const openId = useCallback((id: string) => {
     window.location.hash = `#/s/${id}`;
@@ -133,11 +145,13 @@ function Screen() {
 
   if (route === undefined) return null;
   if (route?.startsWith(VIEW)) return <SharedView key={route} code={route.slice(VIEW.length)} />;
+  if (route?.startsWith(LIVE)) return <SharedView key={route} liveId={route.slice(LIVE.length)} />;
   if (route === NEW) return <Onboarding onSkip={() => void startSystem("My first system")} />;
   if (route && missing) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-3">
         <p className="text-ui">This system isn’t saved in this browser.</p>
+        <MissingHint />
         <button onClick={() => (window.location.hash = "")} className="tc-press h-9 rounded-control px-3 text-ui shadow-ring">
           Back to your systems
         </button>
@@ -147,4 +161,11 @@ function Screen() {
   if (route && system?.id === route) return <Builder />;
   if (route) return null; // loading the system
   return <Library onOpen={openId} onGuided={() => (window.location.hash = "#/new")} />;
+}
+
+/** Signed out, a system from another computer can't be here yet: say how to bring it. */
+function MissingHint() {
+  const user = useAccount((s) => s.user);
+  if (!accountsEnabled || user) return null;
+  return <p className="max-w-sm text-center text-help text-ink/64">If you made it on another computer, sign in from your systems page and it will sync here.</p>;
 }

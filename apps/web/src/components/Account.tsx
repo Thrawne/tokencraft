@@ -153,6 +153,20 @@ export function SignInDialog({ onClose }: { onClose: () => void }) {
             {error}
           </p>
         )}
+
+        {!sentTo && (
+          <p className="text-help text-ink/50">
+            By continuing you agree to the{" "}
+            <a href="/terms" target="_blank" className="text-ink/80 underline decoration-ink/20 underline-offset-2 hover:decoration-ink">
+              Terms
+            </a>{" "}
+            and{" "}
+            <a href="/privacy" target="_blank" className="text-ink/80 underline decoration-ink/20 underline-offset-2 hover:decoration-ink">
+              Privacy Policy
+            </a>
+            .
+          </p>
+        )}
       </div>
     </div>
   );

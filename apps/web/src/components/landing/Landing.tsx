@@ -12,11 +12,6 @@ import { LogoMark } from "../icons";
 const START = "/app#/new";
 const OPEN = "/app";
 
-/**
- * Links made before the landing page existed point at "/#/s/…", "/#/share/…" or carry a
- * sign-in "?code=". Send them on to the app before anything paints.
- */
-const LEGACY_REDIRECT = `(function(){var l=location;if(/^#\\//.test(l.hash)||/[?&](code|error)=/.test(l.search))l.replace("/app"+l.search+l.hash)})()`;
 
 export function Landing() {
   // Every font the hero and the feature tiles can show (all from the starter moods).
@@ -30,7 +25,6 @@ export function Landing() {
   useReveal();
   return (
     <div className="lp-root min-h-full bg-paper text-ink">
-      <script dangerouslySetInnerHTML={{ __html: LEGACY_REDIRECT }} />
       <Nav />
       <main>
         <Hero />
@@ -39,7 +33,7 @@ export function Landing() {
         <ExportsSection
           eyebrow={
             <div {...rv()}>
-              <Eyebrow tone="#5eead4">Exports</Eyebrow>
+              <Eyebrow tone="rgb(242 240 236 / 0.64)">Exports</Eyebrow>
             </div>
           }
           title={
@@ -189,7 +183,7 @@ function Hero() {
         </div>
         <p {...hin(230)} className="lp-in mt-4 text-help text-ink/50">No sign-up needed. Everything saves in your browser until you sign in.</p>
       </div>
-      <div {...hin(320)}>
+      <div {...hin(320)} className="lp-in lp-plain">
         <Playground />
       </div>
     </section>
@@ -428,9 +422,9 @@ function FaqItem({ q, a, i }: { q: string; a: string; i: number }) {
         className="group flex w-full items-center justify-between gap-4 py-5 text-left text-label font-medium tracking-[-0.01em]"
       >
         <span className="transition-colors duration-150 group-hover:text-ink/80">{q}</span>
-        <span aria-hidden className="relative size-4 shrink-0 text-ink/50 transition-transform duration-300" style={{ transform: open ? "rotate(180deg)" : undefined, transitionTimingFunction: "var(--ease-out)" }}>
+        <span aria-hidden className="relative size-4 shrink-0 text-ink/50 transition-transform duration-200" style={{ transform: open ? "rotate(180deg)" : undefined, transitionTimingFunction: "var(--ease-out)" }}>
           <span className="absolute left-0 top-[7px] h-[1.5px] w-4 rounded-full bg-current" />
-          <span className="absolute left-[7px] top-0 h-4 w-[1.5px] rounded-full bg-current transition-transform duration-300" style={{ transform: open ? "scaleY(0)" : undefined, transitionTimingFunction: "var(--ease-out)" }} />
+          <span className="absolute left-[7px] top-0 h-4 w-[1.5px] rounded-full bg-current transition-transform duration-200" style={{ transform: open ? "scaleY(0)" : undefined, transitionTimingFunction: "var(--ease-out)" }} />
         </span>
       </button>
       <div id={id} role="region" data-open={open} inert={!open} className="lp-acc">

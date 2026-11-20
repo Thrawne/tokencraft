@@ -467,13 +467,7 @@ const TYPE_STEPS = [2200, 2200, 2200];
 function TypeArt() {
   const root = useRef<HTMLDivElement>(null);
   const step = useLoop(root, TYPE_STEPS, 2);
-  const { name, r } = RATIOS[step]!;
   const base = 13;
-  const rows = [
-    { s: "h1", sample: "Quiet", size: base * r ** 4 },
-    { s: "h3", sample: "Quiet type", size: base * r ** 2 },
-    { s: "h5", sample: "Quiet type, set well", size: base * r },
-  ] as const;
   return (
     <div ref={root} aria-hidden className="w-full">
       <Scope config={cfg("editorial")} style={{ color: v("color-foreground") }}>
@@ -487,15 +481,31 @@ function TypeArt() {
               ))}
             </span>
           </span>
-          <span className="sr-only">{name}</span>
         </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-          {rows.map(({ s, sample, size }) => (
-            <div key={s} style={{ display: "flex", alignItems: "baseline", gap: 12, whiteSpace: "nowrap", overflow: "hidden" }}>
-              <span className="w-6 shrink-0 font-sans text-[11px] font-medium uppercase text-ink/40">{s}</span>
-              <span style={{ ...text(s), fontSize: size, lineHeight: 1.15, transition: `font-size 700ms ${IN_OUT}` }}>{sample}</span>
-            </div>
-          ))}
+        {/* One layer per ratio, crossfaded: sizes never animate, so the text never re-lays out. */}
+        <div className="grid">
+          {RATIOS.map(({ name, r }, i) => {
+            const on = i === step;
+            const rows = [
+              { s: "h1", sample: "Quiet", size: base * r ** 4 },
+              { s: "h3", sample: "Quiet type", size: base * r ** 2 },
+              { s: "h5", sample: "Quiet type, set well", size: base * r },
+            ] as const;
+            return (
+              <div
+                key={name}
+                className="flex flex-col gap-1 [grid-area:1/1]"
+                style={{ opacity: on ? 1 : 0, transform: on ? "none" : "translateY(4px)", transition: `opacity 450ms ${OUT}, transform 600ms ${OUT}` }}
+              >
+                {rows.map(({ s, sample, size }) => (
+                  <div key={s} style={{ display: "flex", alignItems: "baseline", gap: 12, whiteSpace: "nowrap", overflow: "hidden" }}>
+                    <span className="w-6 shrink-0 font-sans text-[11px] font-medium uppercase text-ink/40">{s}</span>
+                    <span style={{ ...text(s), fontSize: size, lineHeight: 1.15 }}>{sample}</span>
+                  </div>
+                ))}
+              </div>
+            );
+          })}
         </div>
       </Scope>
     </div>
@@ -509,12 +519,15 @@ const RADIUS_STEPS = [2000, 2000];
 function RadiusArt() {
   const root = useRef<HTMLDivElement>(null);
   const big = useLoop(root, RADIUS_STEPS, 1) === 1;
-  const pad = big ? 20 : 12;
-  const ease = `${700}ms ${IN_OUT}`;
+  const ease = `600ms ${IN_OUT}`;
   return (
     <div ref={root} aria-hidden className="flex items-center gap-5">
-      <div className="bg-g-100" style={{ padding: pad, borderRadius: 16 + pad, transition: `padding ${ease}, border-radius ${ease}` }}>
-        <div className="rounded-[16px] bg-g-50 p-2">
+      {/* Two outer shapes (padding 12 → radius 28, padding 20 → radius 36) trade places with
+          opacity and scale only, so nothing re-lays out. */}
+      <div className="relative p-5">
+        <span className="absolute inset-0 rounded-[36px] bg-g-100" style={{ opacity: big ? 1 : 0, transform: big ? "scale(1)" : "scale(0.94)", transition: `opacity ${ease}, transform ${ease}` }} />
+        <span className="absolute inset-2 rounded-[28px] bg-g-100" style={{ opacity: big ? 0 : 1, transform: big ? "scale(1.04)" : "scale(1)", transition: `opacity ${ease}, transform ${ease}` }} />
+        <div className="relative rounded-[16px] bg-g-50 p-2">
           <div className="flex h-[64px] w-[96px] items-end rounded-[8px] bg-raised p-2.5 shadow-ring">
             <span className="block h-1.5 w-3/5 rounded-full bg-g-100" />
           </div>

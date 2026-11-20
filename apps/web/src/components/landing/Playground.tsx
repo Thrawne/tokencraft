@@ -123,7 +123,11 @@ export function Playground() {
     <div ref={box} className="mx-auto mt-12 w-full max-w-[1360px] px-4 sm:mt-14 sm:px-6 lg:px-10">
       {/* Concentric: outer 20 = inner 12 + 8 padding. */}
       <div className="rounded-dialog bg-g-50 p-2 shadow-dialog">
+        <p className="sr-only" aria-live="polite">
+          A live preview of TokenCraft’s {phone ? "website" : "dashboard"} template, styled as {style.name}.
+        </p>
         <div
+          aria-hidden
           className="tc-alive relative overflow-hidden rounded-[12px]"
           style={{ ...(vars as CSSProperties), background: "var(--color-background)", height: phone ? 540 : 620 }}
         >
@@ -156,7 +160,7 @@ export function Playground() {
             {/* Concentric: outer 16 = inner 10 + 6 padding. */}
             <div className="flex max-w-full items-center gap-1 rounded-[16px] bg-raised/90 p-1.5 shadow-dialog backdrop-blur-xl">
               <button onClick={randomize} className="tc-press inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[10px] px-3 text-[13px] font-medium text-ink hover:bg-g-50">
-                <span className="inline-flex transition-transform duration-500" style={{ transform: `rotate(${spins * 180}deg)`, transitionTimingFunction: "var(--ease-out)" }}>
+                <span className="lp-dice inline-flex" style={{ transform: `rotate(${spins * 180}deg)` }}>
                   <Dices size={16} />
                 </span>
                 Randomize

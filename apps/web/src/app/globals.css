@@ -204,7 +204,8 @@ input[type="color"]::-moz-color-swatch {
 }
 
 /* Onboarding preview: tokens arriving ease in instead of snapping (colour and corners only). */
-.tc-alive * {
+/* Only elements that draw with a token repaint with a transition, not every node in the preview. */
+.tc-alive :is([style*="--color"], [style*="radius"], [style*="--button"], [style*="--card"]) {
   transition:
     background-color 450ms var(--ease-out),
     border-color 450ms var(--ease-out),
@@ -213,7 +214,7 @@ input[type="color"]::-moz-color-swatch {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tc-alive * {
+  .tc-alive :is([style*="--color"], [style*="radius"], [style*="--button"], [style*="--card"]) {
     transition: none;
   }
   .tc-press:active {
@@ -364,8 +365,18 @@ input[type="color"]::-moz-color-swatch {
 
 /* Hero entrance: each piece rises out of a soft blur, staggered by --d. */
 .lp-in {
-  animation: lp-rise 800ms var(--ease-out) both;
+  animation: lp-rise 600ms var(--ease-out) both;
   animation-delay: var(--d, 0ms);
+}
+/* Large, busy surfaces rise without the blur: blurring them is costly (Safari especially). */
+.lp-in.lp-plain {
+  animation-name: lp-rise-plain;
+}
+@keyframes lp-rise-plain {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
 }
 @keyframes lp-rise {
   from {
@@ -458,7 +469,7 @@ input[type="color"]::-moz-color-swatch {
 .lp-acc {
   display: grid;
   grid-template-rows: 0fr;
-  transition: grid-template-rows 300ms var(--ease-out);
+  transition: grid-template-rows 250ms var(--ease-out);
 }
 .lp-acc[data-open="true"] {
   grid-template-rows: 1fr;
@@ -601,6 +612,8 @@ input[type="color"]::-moz-color-swatch {
 .lp-float[data-shown="false"] {
   transform: translateY(calc(100% + 24px));
   opacity: 0;
+  /* Leaving is faster than arriving. */
+  transition-duration: 200ms, 160ms;
 }
 @media (prefers-reduced-motion: reduce) {
   .lp-float {
@@ -653,5 +666,15 @@ input[type="color"]::-moz-color-swatch {
 @media (prefers-reduced-motion: reduce) {
   .lp-code-in > * {
     animation: none;
+  }
+}
+
+/* Randomize: the dice turn on each press, quickly; not at all under reduced motion. */
+.lp-dice {
+  transition: transform 300ms var(--ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-dice {
+    transform: none !important;
   }
 }

@@ -23,9 +23,25 @@ interface AccountState {
   lastSynced: string | null;
   /** A sign-in that came back with an error, e.g. an expired email link. */
   authError: string | null;
+  /** Sign-in options switched on in Supabase. Until known, all are assumed on. */
+  providers: { email: boolean; google: boolean; github: boolean };
 }
 
-export const useAccount = create<AccountState>(() => ({ ready: false, user: null, sync: "idle", lastSynced: null, authError: null }));
+export const useAccount = create<AccountState>(() => ({ ready: false, user: null, sync: "idle", lastSynced: null, authError: null, providers: { email: true, google: true, github: true } }));
+
+/** Ask Supabase which sign-in options are on, so the dialog never offers one that fails. */
+async function loadProviders() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!url || !key) return;
+  try {
+    const res = await fetch(`${url}/auth/v1/settings`, { headers: { apikey: key } });
+    const ext = ((await res.json()) as { external?: Record<string, boolean> }).external ?? {};
+    set({ providers: { email: !!ext.email, google: !!ext.google, github: !!ext.github } });
+  } catch {
+    /* offline: keep showing everything; a failed attempt explains itself */
+  }
+}
 
 const set = useAccount.setState;
 const userId = () => useAccount.getState().user?.id ?? null;
@@ -33,7 +49,11 @@ const userId = () => useAccount.getState().user?.id ?? null;
 // ——— Signing in and out ———
 
 /** Where sign-in links and Google/GitHub send people back to: this page, minus any old ?code=. */
-const returnTo = () => `${window.location.origin}${window.location.pathname}${window.location.hash}`;
+const returnTo = () => {
+  // From the guided setup, land on the systems page: a returning user's systems sync there.
+  const hash = window.location.hash === "#/new" ? "" : window.location.hash;
+  return `${window.location.origin}${window.location.pathname}${hash}`;
+};
 
 export async function signInWithEmail(email: string): Promise<void> {
   const sb = supabase();
@@ -87,6 +107,7 @@ export function startAccount(): void {
     set({ ready: true });
     return;
   }
+  void loadProviders();
 
   // A failed link comes back as ?error_description=… (or in the fragment for some providers).
   const params = new URLSearchParams(window.location.search);

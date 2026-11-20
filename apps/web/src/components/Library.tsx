@@ -248,7 +248,10 @@ export function Library({ onOpen, onGuided }: { onOpen: (id: string) => void; on
   }, []);
 
   // First visit: nothing saved yet, so go straight to the guided setup.
-  const firstRun = systems !== null && systems.length === 0 && !error;
+  // Not while signed in: an empty list there just means the first sync hasn't landed yet.
+  const accountReady = useAccount((s) => s.ready);
+  const signedIn = useAccount((s) => !!s.user);
+  const firstRun = systems !== null && systems.length === 0 && !error && accountReady && !signedIn;
   useEffect(() => {
     if (firstRun && !sessionStorageGet("tc-onboarded")) {
       sessionStorageSet("tc-onboarded", "1");

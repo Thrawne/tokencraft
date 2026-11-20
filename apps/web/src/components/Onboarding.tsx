@@ -5,6 +5,7 @@
  * right that starts as a grey skeleton and fills in with real tokens after each answer.
  */
 
+import { AccountButton } from "./Account";
 import {
   defaultConfig,
   ICON_LIBRARIES,
@@ -261,9 +262,13 @@ export function Onboarding({ onSkip }: { onSkip: () => void }) {
           <Logo />
           <span className="text-ui">TokenCraft</span>
         </span>
-        <button onClick={onSkip} className="tc-press h-8 rounded-[10px] px-3 text-[14px] text-g-500 hover:bg-g-50 hover:text-g-900">
-          Skip setup
-        </button>
+        <span className="flex items-center gap-2">
+          <button onClick={onSkip} className="tc-press h-8 rounded-[10px] px-3 text-[14px] text-g-500 hover:bg-g-50 hover:text-g-900">
+            Skip setup
+          </button>
+          {/* Someone back on a new computer signs in here instead of starting over. */}
+          <AccountButton />
+        </span>
       </header>
 
       <main className="grid min-h-0 flex-1 grid-cols-[minmax(340px,420px)_1fr] gap-6 px-6 pb-6">

@@ -31,6 +31,8 @@ export function SignInDialog({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = useState<"email" | "google" | "github" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const field = useRef<HTMLInputElement>(null);
+  const providers = useAccount((s) => s.providers);
+  const social = providers.google || providers.github;
 
   useEffect(() => {
     field.current?.focus();
@@ -103,18 +105,26 @@ export function SignInDialog({ onClose }: { onClose: () => void }) {
           </button>
         ) : (
           <>
-            <div className="flex flex-col gap-2">
-              <button className={secondary} disabled={!!busy} onClick={() => void provider("google")}>
-                <GoogleMark /> {busy === "google" ? "Opening Google…" : "Continue with Google"}
-              </button>
-              <button className={secondary} disabled={!!busy} onClick={() => void provider("github")}>
-                <GitHubMark /> {busy === "github" ? "Opening GitHub…" : "Continue with GitHub"}
-              </button>
-            </div>
+            {social && (
+              <div className="flex flex-col gap-2">
+                {providers.google && (
+                  <button className={secondary} disabled={!!busy} onClick={() => void provider("google")}>
+                    <GoogleMark /> {busy === "google" ? "Opening Google…" : "Continue with Google"}
+                  </button>
+                )}
+                {providers.github && (
+                  <button className={secondary} disabled={!!busy} onClick={() => void provider("github")}>
+                    <GitHubMark /> {busy === "github" ? "Opening GitHub…" : "Continue with GitHub"}
+                  </button>
+                )}
+              </div>
+            )}
 
-            <div className="flex items-center gap-3 text-help text-ink/40" aria-hidden>
-              <span className="h-px flex-1 bg-ink/[0.08]" /> or <span className="h-px flex-1 bg-ink/[0.08]" />
-            </div>
+            {social && providers.email && (
+              <div className="flex items-center gap-3 text-help text-ink/40" aria-hidden>
+                <span className="h-px flex-1 bg-ink/[0.08]" /> or <span className="h-px flex-1 bg-ink/[0.08]" />
+              </div>
+            )}
 
             <form onSubmit={send} className="flex flex-col gap-2">
               <label htmlFor="signin-email" className="text-help text-ink/64">

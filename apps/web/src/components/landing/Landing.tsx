@@ -371,7 +371,7 @@ function FinalCall() {
 const FOOTER: Array<{ title: string; links: Array<[string, string]> }> = [
   { title: "Product", links: [["Start a system", START], ["Your systems", OPEN], ["Features", "#features"], ["How it works", "#how"]] },
   { title: "Exports", links: [["Claude", "#exports"], ["Figma", "#exports"], ["CSS and Tailwind", "#exports"], ["shadcn/ui", "#exports"]] },
-  { title: "Help", links: [["FAQ", "#faq"], ["Privacy", "/privacy"], ["Terms", "/terms"]] },
+  { title: "Help", links: [["FAQ", "#faq"], ["Feedback", "/feedback"], ["Privacy", "/privacy"], ["Terms", "/terms"]] },
 ];
 
 function Footer() {

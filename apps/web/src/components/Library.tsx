@@ -1,7 +1,7 @@
 "use client";
 
 import { duplicateSystem, slugify, generateNeutralRamp, generateRamp, STARTER_PRESETS, type DesignSystem, type SystemConfig } from "@tokencraft/core";
-import { Copy, FilePlus2, ListChecks, ScanSearch, MoreHorizontal, Pencil, Plus, Trash2, X } from "lucide-react";
+import { Copy, FilePlus2, ListChecks, MessageSquare, ScanSearch, MoreHorizontal, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { mirrorSystem, unmirrorSystem } from "@/lib/claude-folder";
 import { useAccount } from "@/lib/account";
@@ -10,6 +10,7 @@ import { AccountButton } from "./Account";
 import { startSystem } from "@/lib/new-system";
 import { useGoogleFonts } from "@/lib/use-system";
 import { ExtractDialog } from "./ExtractDialog";
+import { FeedbackDialog } from "./Feedback";
 import { Logo } from "./Logo";
 
 function sessionStorageGet(key: string): string | null {
@@ -260,6 +261,7 @@ export function Library({ onOpen, onGuided }: { onOpen: (id: string) => void; on
   }, [firstRun, onGuided]);
 
   const create = () => setCreating(true);
+  const [feedback, setFeedback] = useState(false);
 
   return (
     <div className="flex h-full flex-col">
@@ -270,8 +272,12 @@ export function Library({ onOpen, onGuided }: { onOpen: (id: string) => void; on
         </span>
         <span className="flex items-center gap-3">
           <WhereSaved />
+          <button onClick={() => setFeedback(true)} className="tc-press flex h-8 items-center gap-1.5 rounded-control px-2.5 text-ui text-ink/64 hover:bg-ink/[0.04] hover:text-ink">
+            <MessageSquare size={15} /> Feedback
+          </button>
           <AccountButton />
         </span>
+        {feedback && <FeedbackDialog onClose={() => setFeedback(false)} />}
       </header>
 
       <main className="min-h-0 flex-1 overflow-auto px-6 pb-12">

@@ -7,7 +7,7 @@ export const CONTACT = "[contact email]";
 export const UPDATED = "20 November 2026";
 
 /** A plain, readable page for the legal texts, in the landing page's look. */
-export function LegalPage({ title, intro, children }: { title: string; intro: ReactNode; children: ReactNode }) {
+export function LegalPage({ title, intro, children, stamp = true }: { title: string; intro: ReactNode; children: ReactNode; stamp?: boolean }) {
   return (
     <div className="lp-root min-h-full bg-paper text-ink">
       <header className="border-b border-ink/5">
@@ -22,8 +22,8 @@ export function LegalPage({ title, intro, children }: { title: string; intro: Re
         </div>
       </header>
       <main className="mx-auto w-full max-w-[720px] px-4 pb-28 pt-16 sm:px-6 sm:pt-24">
-        <p className="text-[14px] font-medium text-ink/50">Last updated {UPDATED}</p>
-        <h1 className="mt-3 text-[40px] font-medium leading-[46px] tracking-[-0.025em]">{title}</h1>
+        {stamp && <p className="mb-3 text-[14px] font-medium text-ink/50">Last updated {UPDATED}</p>}
+        <h1 className="text-[40px] font-medium leading-[46px] tracking-[-0.025em]">{title}</h1>
         <div className="mt-5 text-[17px] leading-[27px] text-ink/64">{intro}</div>
         <div className="lp-legal mt-12">{children}</div>
       </main>
@@ -36,6 +36,9 @@ export function LegalPage({ title, intro, children }: { title: string; intro: Re
             </Link>
             <Link href="/terms" className="hover:text-ink">
               Terms
+            </Link>
+            <Link href="/feedback" className="hover:text-ink">
+              Feedback
             </Link>
           </span>
         </div>

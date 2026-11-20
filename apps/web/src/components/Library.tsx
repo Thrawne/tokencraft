@@ -2,15 +2,16 @@
 
 import { duplicateSystem, slugify, generateNeutralRamp, generateRamp, STARTER_PRESETS, type DesignSystem, type SystemConfig } from "@tokencraft/core";
 import { Copy, FilePlus2, ListChecks, MessageSquare, ScanSearch, MoreHorizontal, Pencil, Plus, Trash2, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { mirrorSystem, unmirrorSystem } from "@/lib/claude-folder";
 import { useAccount } from "@/lib/account";
 import { deleteSystem, listSystems, onLocalChange, putSystem } from "@/lib/db";
-import { AccountButton } from "./Account";
+import { AccountButton, savedLabel } from "./Account";
 import { startSystem } from "@/lib/new-system";
 import { useGoogleFonts } from "@/lib/use-system";
 import { ExtractDialog } from "./ExtractDialog";
 import { FeedbackDialog } from "./Feedback";
+import { toast } from "@/lib/toast";
 import { Logo } from "./Logo";
 
 function sessionStorageGet(key: string): string | null {
@@ -102,42 +103,6 @@ function CardMenu({ onRename, onDuplicate, onDelete }: { onRename: () => void; o
   );
 }
 
-function ConfirmDelete({ system, onCancel, onConfirm }: { system: DesignSystem; onCancel: () => void; onConfirm: () => void }) {
-  const synced = !!useAccount((s) => s.user);
-  const cancel = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    cancel.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onCancel();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onCancel]);
-  return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-scrim" onClick={onCancel}>
-      <div
-        role="alertdialog"
-        aria-labelledby="del-title"
-        onClick={(e) => e.stopPropagation()}
-        className="tc-dialog flex w-[400px] flex-col gap-2 rounded-dialog bg-paper p-6 shadow-dialog"
-      >
-        <h2 id="del-title" className="text-label">
-          Delete “{system.name}”?
-        </h2>
-        <p className="text-help text-ink/64">
-          {synced ? "It’s removed from your account and every computer you’re signed in on, and can’t be recovered." : "It’s removed from this browser and can’t be recovered."}
-        </p>
-        <div className="mt-4 flex justify-between gap-2">
-          <button ref={cancel} onClick={onCancel} className="tc-press h-9 rounded-control px-3 text-ui shadow-ring hover:bg-ink/[0.03]">
-            Cancel
-          </button>
-          <button onClick={onConfirm} className="tc-press h-9 rounded-control bg-fail px-3 text-ui text-paper">
-            Delete system
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 /** "New system": guided setup, a blank system, or a starter preset. */
 function NewSystemDialog({ count, onGuided, onClose }: { count: number; onGuided: () => void; onClose: () => void }) {
   const [busy, setBusy] = useState(false);
@@ -223,14 +188,16 @@ function NewSystemDialog({ count, onGuided, onClose }: { count: number; onGuided
 function WhereSaved() {
   const user = useAccount((s) => s.user);
   const ready = useAccount((s) => s.ready);
+  const sync = useAccount((s) => s.sync);
   if (!ready) return null;
-  return <span className="text-help text-ink/50">{user ? "Synced to your account" : "Saved in this browser"}</span>;
+  return <span className="text-help text-ink/50">{savedLabel(!!user, sync)}</span>;
 }
 
 export function Library({ onOpen, onGuided }: { onOpen: (id: string) => void; onGuided: () => void }) {
   const [systems, setSystems] = useState<DesignSystem[] | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
-  const [deleting, setDeleting] = useState<DesignSystem | null>(null);
+  // Deleted here but not yet for real: the toast's Undo can still bring them back.
+  const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
   const [error, setError] = useState(false);
   const [creating, setCreating] = useState(false);
   useGoogleFonts([...new Set((systems ?? []).map((s) => s.config.typography.headingFamily))], [
@@ -261,6 +228,27 @@ export function Library({ onOpen, onGuided }: { onOpen: (id: string) => void; on
   }, [firstRun, onGuided]);
 
   const create = () => setCreating(true);
+  const shown = systems?.filter((s) => !hidden.has(s.id)) ?? null;
+  const unhide = (id: string) =>
+    setHidden((h) => {
+      const n = new Set(h);
+      n.delete(id);
+      return n;
+    });
+  /** Hide it now and delete it for real once the Undo has gone. */
+  const remove = (s: DesignSystem) => {
+    setHidden((h) => new Set(h).add(s.id));
+    toast({
+      message: `Deleted “${s.name}”`,
+      action: { label: "Undo", run: () => unhide(s.id) },
+      onExpire: async () => {
+        await deleteSystem(s.id);
+        void unmirrorSystem(s.id);
+        await refresh();
+        unhide(s.id);
+      },
+    });
+  };
   const [feedback, setFeedback] = useState(false);
 
   return (
@@ -294,7 +282,7 @@ export function Library({ onOpen, onGuided }: { onOpen: (id: string) => void; on
 
           {error && <p className="text-help text-fail">This browser blocked local storage, so systems can’t be saved here.</p>}
 
-          {systems && systems.length === 0 && !error && (
+          {shown && shown.length === 0 && !error && (
             <div className="flex flex-col items-center gap-3 rounded-dialog bg-ink/[0.03] px-6 py-20 text-center">
               <h2 className="text-label">No design systems yet</h2>
               <p className="max-w-sm text-help text-ink/64">Pick an accent, a font and a spacing sequence. Everything else is built from them as you go.</p>
@@ -304,9 +292,9 @@ export function Library({ onOpen, onGuided }: { onOpen: (id: string) => void; on
             </div>
           )}
 
-          {systems && systems.length > 0 && (
+          {shown && shown.length > 0 && (
             <ul className="grid grid-cols-[repeat(auto-fill,minmax(256px,1fr))] gap-4">
-              {systems.map((s) => (
+              {shown.map((s) => (
                 <li key={s.id}>
                   {/* Card 12 radius, 4 padding → thumbnail 8 (concentric). */}
                   <div
@@ -354,7 +342,7 @@ export function Library({ onOpen, onGuided }: { onOpen: (id: string) => void; on
                           void mirrorSystem(copy);
                           void refresh();
                         }}
-                        onDelete={() => setDeleting(s)}
+                        onDelete={() => remove(s)}
                       />
                     </div>
                   </div>
@@ -367,18 +355,6 @@ export function Library({ onOpen, onGuided }: { onOpen: (id: string) => void; on
 
       {creating && <NewSystemDialog count={systems?.length ?? 0} onGuided={onGuided} onClose={() => setCreating(false)} />}
 
-      {deleting && (
-        <ConfirmDelete
-          system={deleting}
-          onCancel={() => setDeleting(null)}
-          onConfirm={async () => {
-            await deleteSystem(deleting.id);
-            void unmirrorSystem(deleting.id);
-            setDeleting(null);
-            void refresh();
-          }}
-        />
-      )}
     </div>
   );
 }

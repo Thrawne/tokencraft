@@ -10,6 +10,7 @@ import { useGoogleFonts, useSystem } from "@/lib/use-system";
 import { Canvas } from "./Canvas";
 import { HtmlPreview, type HtmlPreviewHandle } from "./HtmlPreview";
 import { LogoMark } from "./icons";
+import { primaryBtn, StatusPage } from "./StatusPage";
 
 type Tab = "preview" | "guidelines";
 
@@ -124,12 +125,16 @@ export function SharedView({ code, liveId }: { code?: string; liveId?: string })
 
   if (state && "error" in state) {
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
-        <p className="text-ui">{state.error}</p>
-        <a href="#" className="tc-press flex h-9 items-center rounded-control px-3 text-ui shadow-ring">
-          Go to TokenCraft
-        </a>
-      </div>
+      <StatusPage
+        title="This shared link didn’t open"
+        actions={
+          <a href="#" className={primaryBtn}>
+            Go to TokenCraft
+          </a>
+        }
+      >
+        {state.error}
+      </StatusPage>
     );
   }
   if (!state || !open) return null;

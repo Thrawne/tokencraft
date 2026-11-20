@@ -18,6 +18,8 @@ const TIMEOUT = 8000;
 const UA = "Mozilla/5.0 (compatible; TokenCraft/0.1; design token extraction)";
 
 class UserError extends Error {}
+/** The site refused us (403, 401, 429…): reading it again won't help, a screenshot will. */
+class BlockedError extends UserError {}
 
 function isPrivate(ip: string): boolean {
   if (isIP(ip) === 6) {
@@ -49,7 +51,10 @@ async function get(start: URL, limit: number, accept: string): Promise<{ text: s
       url = new URL(res.headers.get("location")!, url);
       continue;
     }
-    if (!res.ok) throw new UserError(`The site answered ${res.status}${res.status === 403 ? " (it blocks automated visits)" : ""}.`);
+    const host = url.hostname.replace(/^www\./, "");
+    if ([401, 403, 429, 451].includes(res.status) || res.status === 503) throw new BlockedError(`${host} doesn’t let tools read its pages.`);
+    if (res.status === 404) throw new UserError(`There’s no page at that address on ${host}. Check the address.`);
+    if (!res.ok) throw new UserError(`${host} didn’t answer properly (error ${res.status}). Try again in a moment.`);
     const reader = res.body?.getReader();
     if (!reader) return { text: "", url };
     const chunks: Uint8Array[] = [];
@@ -119,8 +124,9 @@ export async function POST(req: Request) {
     });
   } catch (e) {
     const message =
-      e instanceof UserError ? e.message : e instanceof Error && e.name === "TimeoutError" ? "The site took too long to answer." : "Couldn’t read that site. It may block automated visits.";
-    return Response.json({ error: message }, { status: 400 });
+      e instanceof UserError ? e.message : e instanceof Error && e.name === "TimeoutError" ? "The site took too long to answer." : "Couldn’t read that site. It may not let tools read its pages.";
+    const blocked = e instanceof BlockedError || !(e instanceof UserError);
+    return Response.json({ error: message, blocked }, { status: 400 });
   }
 }
 

@@ -3,6 +3,7 @@
 import type { LockKey } from "@tokencraft/core";
 import { useEffect, useState, type ReactNode } from "react";
 import { useBuilder } from "@/lib/store";
+import { toast } from "@/lib/toast";
 import { useSystem } from "@/lib/use-system";
 import { Close, Down, Lock2 } from "./icons";
 
@@ -375,6 +376,26 @@ export function ColorInput({
 }
 
 /**
+ * Remove something with one click, then say so with an Undo. The Undo only steps back if
+ * nothing else has changed since, so it never undoes a different edit.
+ */
+function removeWithUndo(what: string, remove: () => void) {
+  remove();
+  const after = useBuilder.getState().doc;
+  toast({
+    message: `Removed ${what}`,
+    action: {
+      label: "Undo",
+      run: () => {
+        const s = useBuilder.getState();
+        if (s.doc === after) s.undo();
+      },
+    },
+    ms: 6000,
+  });
+}
+
+/**
  * A colour step chip: swatch (click to edit the colour), mono name, and × to remove the
  * step from the scale.
  */
@@ -404,11 +425,11 @@ export function StepChip({
         {customised && <ChangeDot />}
       </span>
       {onRemove ? (
-        <button aria-label={`Remove ${name}`} onClick={onRemove} className="flex items-center pl-1 pr-2 text-g-400 hover:text-g-900">
+        <button aria-label={`Remove ${name}`} title={`Remove ${name}`} onClick={() => removeWithUndo(name, onRemove)} className="tc-reveal flex items-center pl-1 pr-2 text-g-400 hover:text-g-900">
           <Close size={16} />
         </button>
       ) : (
-        <span title={removeHint} className="flex items-center pl-1 pr-2 text-g-150" aria-hidden>
+        <span title={removeHint} className="tc-reveal flex items-center pl-1 pr-2 text-g-150" aria-hidden>
           <Close size={16} />
         </span>
       )}
@@ -438,7 +459,7 @@ export function Chip({
         {value !== undefined && <span className="text-g-400">{value}</span>}
       </span>
       {onRemove && (
-        <button aria-label={removeLabel} onClick={onRemove} className="flex items-center border-l border-g-100 px-1.5 text-g-400 hover:text-g-900">
+        <button aria-label={removeLabel} title={removeLabel} onClick={() => removeWithUndo((removeLabel ?? "it").replace(/^Remove /, ""), onRemove)} className="tc-reveal flex items-center border-l border-g-100 px-1.5 text-g-400 hover:text-g-900">
           <Close size={16} />
         </button>
       )}

@@ -1,16 +1,18 @@
 "use client";
 
-import { LOCK_KEYS } from "@tokencraft/core";
-import { Check, Link2, Redo2, Undo2 } from "lucide-react";
+import { exportSystem, LOCK_KEYS, updateSystem } from "@tokencraft/core";
+import { Check, Link2, MessageSquare, Redo2, Undo2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useBuilder, type Section } from "@/lib/store";
-import { useAutosave } from "@/lib/use-autosave";
+import { retrySave, useAutosave } from "@/lib/use-autosave";
+import { download } from "@/lib/download";
 import { useGoogleFonts, useSystem } from "@/lib/use-system";
 import { BrandMenu, BrandNote } from "./BrandMenu";
 import { Canvas } from "./Canvas";
 import { ExportDialog } from "./ExportDialog";
 import { ShareDialog } from "./ShareDialog";
-import { AccountButton } from "./Account";
+import { AccountButton, savedLabel } from "./Account";
+import { FeedbackDialog } from "./Feedback";
 import { useAccount } from "@/lib/account";
 import { ChevronsUpDown, CloudCheck, Dices, Download2, Lock2, LogoMark, SidebarLeft } from "./icons";
 import { ColorPanel } from "./panels/ColorPanel";
@@ -54,25 +56,43 @@ function SystemName() {
   );
 }
 
-/** Cloud icon: saved, saving (pulsing) or failed. */
+/** Cloud icon: saved, saving (pulsing) or failed. Failure also gets the banner below. */
 function SaveStatus() {
   const state = useBuilder((s) => s.saveState);
   const user = useAccount((s) => s.user);
   const sync = useAccount((s) => s.sync);
-  const label =
-    state === "saving"
-      ? "Saving…"
-      : state === "error"
-        ? "Couldn’t save in this browser"
-        : !user
-          ? "Saved in this browser"
-          : sync === "offline"
-            ? "Saved in this browser. It syncs to your account when you’re back online"
-            : "Saved to your account";
+  const label = state === "saving" ? "Saving…" : state === "error" ? "Couldn’t save your last changes" : savedLabel(!!user, sync);
   return (
-    <span title={label} aria-live="polite" aria-label={label} className={`flex ${state === "error" ? "text-fail" : state === "saving" ? "animate-pulse text-g-400" : "text-g-400"}`}>
+    <span title={label} aria-label={label} className={`flex ${state === "error" ? "text-fail" : state === "saving" ? "animate-pulse text-g-400" : "text-g-400"}`}>
       <CloudCheck size={16} />
     </span>
+  );
+}
+
+/** The one moment work can be lost: say so plainly, and give two ways out. */
+function SaveFailed() {
+  const state = useBuilder((s) => s.saveState);
+  if (state !== "error") return null;
+  const downloadCopy = () => {
+    const s = useBuilder.getState();
+    if (!s.system) return;
+    const file = exportSystem(updateSystem(s.system, s.doc), "dtcg");
+    download(`${s.system.slug || "design-system"}.tokens.json`, file.mime, file.content);
+  };
+  return (
+    <div role="alert" className="flex shrink-0 items-center gap-3 border-b border-fail/20 bg-fail/[0.06] px-8 py-2.5 text-help">
+      <CloudCheck size={16} className="shrink-0 text-fail" />
+      <p className="min-w-0 flex-1 text-ink">
+        <span className="font-medium">Couldn’t save your last changes in this browser.</span>{" "}
+        <span className="text-ink/64">Your work is still on screen. Try again, or download a copy you can import later.</span>
+      </p>
+      <button onClick={() => void retrySave()} className="tc-press h-8 shrink-0 rounded-[10px] bg-ink px-3 text-ui text-paper">
+        Try again
+      </button>
+      <button onClick={downloadCopy} className="tc-press h-8 shrink-0 rounded-[10px] px-3 text-ui text-ink shadow-ring hover:bg-ink/[0.03]">
+        Download a copy
+      </button>
+    </div>
   );
 }
 
@@ -247,6 +267,8 @@ export function Builder() {
   const closeExport = useCallback(() => setExporting(false), []);
   const [sharing, setSharing] = useState(false);
   const closeShare = useCallback(() => setSharing(false), []);
+  const [feedback, setFeedback] = useState(false);
+  const closeFeedback = useCallback(() => setFeedback(false), []);
 
   return (
     <div className="flex h-full flex-col bg-raised">
@@ -281,10 +303,19 @@ export function Builder() {
           <button onClick={() => setExporting(true)} className="tc-press flex h-8 items-center gap-2 whitespace-nowrap rounded-[12px] bg-ink px-3 text-[14px] tracking-[-0.008em] text-paper">
             <Download2 size={16} /> Export
           </button>
+          <button
+            onClick={() => setFeedback(true)}
+            aria-label="Send feedback"
+            title="Send feedback"
+            className="tc-press flex size-8 items-center justify-center rounded-[10px] text-g-500 hover:bg-g-50 hover:text-ink"
+          >
+            <MessageSquare size={16} />
+          </button>
           <AccountButton />
         </span>
       </header>
 
+      <SaveFailed />
       <div className="flex min-h-0 flex-1">
         {panelOpen && (
           <aside aria-label="Design system controls" className="flex w-[440px] shrink-0 flex-col min-[1700px]:w-[508px]">
@@ -310,6 +341,7 @@ export function Builder() {
       </div>
       {exporting && <ExportDialog onClose={closeExport} />}
       {sharing && <ShareDialog onClose={closeShare} />}
+      {feedback && <FeedbackDialog onClose={closeFeedback} />}
     </div>
   );
 }

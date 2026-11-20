@@ -24,6 +24,9 @@ function safePage(): string {
   return pathname + h;
 }
 
+/** The unsent message survives closing the dialog (Escape, a click outside), until it's sent. */
+const draft: { tag: FeedbackTag; message: string; email: string } = { tag: "idea", message: "", email: "" };
+
 type State = { kind: "idle" } | { kind: "sending" } | { kind: "sent" } | { kind: "fallback"; mailto: string } | { kind: "error"; message: string };
 
 /**
@@ -33,9 +36,12 @@ type State = { kind: "idle" } | { kind: "sending" } | { kind: "sent" } | { kind:
  */
 export function FeedbackForm({ onDone, autoFocus = false }: { onDone?: () => void; autoFocus?: boolean }) {
   const user = useAccount((s) => s.user);
-  const [tag, setTag] = useState<FeedbackTag>("idea");
-  const [message, setMessage] = useState("");
-  const [email, setEmail] = useState("");
+  const [tag, setTag] = useState<FeedbackTag>(draft.tag);
+  const [message, setMessage] = useState(draft.message);
+  const [email, setEmail] = useState(draft.email);
+  useEffect(() => {
+    Object.assign(draft, { tag, message, email });
+  }, [tag, message, email]);
   const [details, setDetails] = useState(true);
   const [trap, setTrap] = useState(""); // filled only by bots
   const [state, setState] = useState<State>({ kind: "idle" });
@@ -64,7 +70,10 @@ export function FeedbackForm({ onDone, autoFocus = false }: { onDone?: () => voi
         }),
       });
       const data = (await res.json().catch(() => ({}))) as { error?: string; mailto?: string };
-      if (res.ok) setState({ kind: "sent" });
+      if (res.ok) {
+        setState({ kind: "sent" });
+        draft.message = "";
+      }
       else if (data.mailto) setState({ kind: "fallback", mailto: data.mailto });
       else setState({ kind: "error", message: data.error ?? "Couldn’t send it. Try again in a moment." });
     } catch {

@@ -289,6 +289,37 @@ input[type="color"]::-moz-color-swatch {
   }
 }
 
+/* Toasts rise from the bottom edge they live on. */
+.tc-toast {
+  animation: tc-toast-in 240ms var(--ease-out);
+}
+@keyframes tc-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tc-toast {
+    animation: tc-view-fade 120ms ease;
+  }
+}
+
+/* A remove button that appears on hover or focus, so twenty of them don't shout. */
+.tc-reveal {
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+:is(:hover, :focus-within) > .tc-reveal,
+.tc-reveal:focus-visible {
+  opacity: 1;
+}
+@media (hover: none) {
+  .tc-reveal {
+    opacity: 1;
+  }
+}
+
 /* ── Canvas templates: motion from the user's own system tokens, never the app's ── */
 .tc-sys-press {
   transition:

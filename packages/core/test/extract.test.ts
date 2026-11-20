@@ -90,3 +90,22 @@ describe("googleFamiliesInHtml", () => {
     expect(googleFamiliesInHtml(html)).toEqual(["Inter", "Playfair Display"]);
   });
 });
+
+describe("extractFromCss: fonts that aren't text fonts", () => {
+  it("ignores icon fonts, even when they appear more often than the text font", () => {
+    const css = `body { font-family: "Graphik", sans-serif; }
+      .vjs-icon-play, .vjs-icon-pause, .vjs-big-play { font-family: VideoJS; }
+      .vjs-a { font-family: VideoJS; } .vjs-b { font-family: VideoJS; } p { font-family: VideoJS; }
+      .fa { font-family: "Font Awesome 6 Free"; }`;
+    const x = extractFromCss({ css });
+    expect(x.bodyFamily.value).toBe("Graphik");
+  });
+  it("treats a system font stack (Oxygen Sans and friends) as no font found", () => {
+    const x = extractFromCss({ css: `body { font-family: -apple-system, system-ui, "Segoe UI", Roboto, Oxygen, "Oxygen Sans", Cantarell, sans-serif; }` });
+    expect(x.bodyFamily.origin).toBe("default");
+  });
+  it("skips East Asian system fonts listed ahead of the brand font", () => {
+    const x = extractFromCss({ css: `h1 { font-family: "Hiragino Sans", "Indeed Sans", sans-serif; } body { font-family: "Indeed Sans", sans-serif; }` });
+    expect(x.headingFamily.value).toBe("Indeed Sans");
+  });
+});

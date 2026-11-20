@@ -55,6 +55,9 @@ export function ExtractDialog({ onBack, onClose }: { onBack: () => void; onClose
   const [url, setUrl] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** The site refused or timed out: offer the screenshot route instead. */
+  const [blocked, setBlocked] = useState(false);
+  const reading = useRef<AbortController | null>(null);
   const [result, setResult] = useState<Result | null>(null);
   const [drag, setDrag] = useState(false);
   const input = useRef<HTMLInputElement>(null);
@@ -72,16 +75,39 @@ export function ExtractDialog({ onBack, onClose }: { onBack: () => void; onClose
     if (busy || !url.trim()) return;
     setBusy(true);
     setError(null);
+    setBlocked(false);
+    const ctrl = new AbortController();
+    reading.current = ctrl;
+    // The server gives up on slow sites itself; this is the backstop.
+    const timer = window.setTimeout(() => ctrl.abort("timeout"), 30_000);
     try {
-      const res = await fetch("/api/extract", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url }) });
-      const data = (await res.json()) as { error?: string; name?: string; url?: string; extraction?: Extraction };
-      if (!res.ok || !data.extraction) throw new Error(data.error ?? "Couldn’t read that site.");
+      const res = await fetch("/api/extract", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url }), signal: ctrl.signal });
+      const data = (await res.json()) as { error?: string; blocked?: boolean; name?: string; url?: string; extraction?: Extraction };
+      if (!res.ok || !data.extraction) {
+        setBlocked(!!data.blocked);
+        throw new Error(data.error ?? "Couldn’t read that site.");
+      }
       setResult({ name: data.name ?? "Imported system", source: new URL(data.url!).hostname.replace(/^www\./, ""), extraction: data.extraction });
     } catch (err) {
+      if (ctrl.signal.aborted) {
+        if (ctrl.signal.reason === "timeout") {
+          setBlocked(true);
+          setError("That site took too long to answer.");
+        }
+        return; // cancelled: no message needed
+      }
       setError(err instanceof Error ? err.message : "Couldn’t read that site.");
     } finally {
+      window.clearTimeout(timer);
+      reading.current = null;
       setBusy(false);
     }
+  };
+
+  const useScreenshot = () => {
+    setSource("image");
+    setError(null);
+    setBlocked(false);
   };
 
   const readTokens = async (f: File) => {
@@ -117,13 +143,15 @@ export function ExtractDialog({ onBack, onClose }: { onBack: () => void; onClose
   };
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-scrim p-6" onClick={onClose}>
+    // Anchored near the top rather than centred, so its top edge stays put as it grows from
+    // the short "enter a site" step to the taller results.
+    <div className="fixed inset-0 z-40 flex items-start justify-center bg-scrim p-6 pt-[12vh]" onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="extract-title"
         onClick={(e) => e.stopPropagation()}
-        className="tc-dialog flex max-h-full w-[min(600px,100%)] flex-col gap-5 overflow-y-auto rounded-dialog bg-paper p-6 shadow-dialog"
+        className="tc-dialog flex max-h-[calc(100%-6vh)] w-[min(600px,100%)] flex-col gap-5 overflow-y-auto rounded-dialog bg-paper p-6 shadow-dialog"
       >
         <header className="flex items-start gap-3">
           <button
@@ -164,7 +192,7 @@ export function ExtractDialog({ onBack, onClose }: { onBack: () => void; onClose
                   key={id}
                   role="tab"
                   aria-selected={source === id}
-                  onClick={() => (setSource(id), setError(null))}
+                  onClick={() => (setSource(id), setError(null), setBlocked(false))}
                   className={`tc-press flex h-8 items-center gap-1.5 rounded-[8px] px-3 text-ui ${source === id ? "bg-paper text-ink shadow-ring" : "text-ink/64 hover:text-ink"}`}
                 >
                   {icon} {label}
@@ -193,6 +221,11 @@ export function ExtractDialog({ onBack, onClose }: { onBack: () => void; onClose
                   >
                     {busy && <Loader2 size={14} className="animate-spin" />} {busy ? "Reading…" : "Read site"}
                   </button>
+                  {busy && (
+                    <button type="button" onClick={() => reading.current?.abort()} className="tc-press h-8 shrink-0 rounded-[8px] px-2.5 text-ui text-ink/64 hover:bg-ink/[0.04] hover:text-ink">
+                      Cancel
+                    </button>
+                  )}
                 </div>
                 <p className="text-help text-ink/50">We read the page’s public stylesheets. Sites that build their styles only in the browser may show fewer results.</p>
               </form>
@@ -231,9 +264,17 @@ export function ExtractDialog({ onBack, onClose }: { onBack: () => void; onClose
             )}
 
             {error && (
-              <p role="alert" className="rounded-[12px] bg-[color-mix(in_oklab,#dc2626_8%,transparent)] px-3 py-2 text-help text-[#b42318]">
-                {error}
-              </p>
+              <div role="alert" className="flex items-center gap-3 rounded-[12px] bg-fail/[0.08] py-2 pl-3 pr-2 text-help text-fail">
+                <p className="min-w-0 flex-1">
+                  {error}
+                  {blocked && source === "site" && <span className="text-ink/64"> A screenshot of the site gives you its colours instead.</span>}
+                </p>
+                {blocked && source === "site" && (
+                  <button onClick={useScreenshot} className="tc-press flex h-8 shrink-0 items-center gap-1.5 rounded-[8px] bg-paper px-2.5 text-ui text-ink shadow-ring hover:bg-ink/[0.02]">
+                    <ImageIcon size={14} /> Use a screenshot
+                  </button>
+                )}
+              </div>
             )}
           </>
         )}
@@ -247,13 +288,13 @@ function Tag({ f }: { f: Finding<unknown> }) {
   const [, name, rest] = /^(--[\w-]+)(.*)$/.exec(f.note ?? "") ?? [];
   return f.origin === "found" ? (
     f.note ? (
-      <span className="min-w-0 truncate text-right text-help text-ink/50" title={f.note}>
+      <span className="min-w-0 flex-1 basis-0 truncate text-right text-help text-ink/50" title={f.note}>
         {name ? <code className="font-mono text-[12px]">{name}</code> : null}
         {name ? rest : f.note}
       </span>
     ) : null
   ) : (
-    <span className="shrink-0 rounded-full bg-ink/[0.05] px-2 text-[12px] leading-5 text-ink/50">Default</span>
+    <span className="ml-auto shrink-0 rounded-full bg-ink/[0.05] px-2 text-[12px] leading-5 text-ink/50">Default</span>
   );
 }
 
@@ -261,7 +302,8 @@ function Row({ label, children, f }: { label: string; children: React.ReactNode;
   return (
     <div className="flex min-h-11 items-center gap-3 px-3 py-1.5 odd:bg-paper/60">
       <span className="w-24 shrink-0 text-help text-ink/50">{label}</span>
-      <span className="flex min-w-0 flex-1 items-center gap-2">{children}</span>
+      {/* The value keeps its natural width; the note takes what's left and truncates. */}
+      <span className="flex min-w-0 shrink items-center gap-2">{children}</span>
       <Tag f={f} />
     </div>
   );
@@ -301,7 +343,7 @@ function Review({ result, onChange }: { result: Result; onChange: (r: Result) =>
       <div className="flex flex-col overflow-hidden rounded-[12px] bg-ink/[0.03] py-1">
         <Row label="Accent" f={x.accent}>
           <Swatch hex={c.color.accent} />
-          <span className="font-mono text-[13px] uppercase">{c.color.accent}</span>
+          <span className="shrink-0 font-mono text-[13px] uppercase">{c.color.accent}</span>
         </Row>
         {x.palette.length > 1 && (
           <div className="flex items-center gap-3 px-3 py-1.5">

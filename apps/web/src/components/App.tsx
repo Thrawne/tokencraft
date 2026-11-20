@@ -15,6 +15,9 @@ import { Onboarding } from "./Onboarding";
 import { startSystem } from "@/lib/new-system";
 import { SharedView } from "./SharedView";
 import { SmallScreenNotice } from "./SmallScreenNotice";
+import { SignInDialog } from "./Account";
+import { primaryBtn, secondaryBtn, StatusPage } from "./StatusPage";
+import { Toaster } from "./Toaster";
 
 /**
  * Routes by hash: "" → library, "#/new" → guided setup, "#/s/<id>" → that system in the
@@ -48,6 +51,7 @@ export function App() {
     <>
       {screen}
       <SmallScreenGate />
+      <Toaster />
     </>
   );
 }
@@ -105,6 +109,7 @@ function Screen() {
   const [route, setRoute] = useState<string | null | undefined>(undefined);
   const [missing, setMissing] = useState(false);
   const [pulled, setPulled] = useState(0);
+  const [startFailed, setStartFailed] = useState(false);
 
   useEffect(() => {
     startAccount();
@@ -136,7 +141,7 @@ function Screen() {
       window.history.replaceState(null, "", window.location.pathname);
       decodeShare(code)
         .then((s) => startSystem(s.name, s.config))
-        .catch(() => (window.location.hash = "#/new"));
+        .catch(() => setStartFailed(true));
       return;
     }
     if (route === null || route === NEW) {
@@ -166,27 +171,65 @@ function Screen() {
   if (route === undefined) return null;
   if (route?.startsWith(VIEW)) return <SharedView key={route} code={route.slice(VIEW.length)} />;
   if (route?.startsWith(LIVE)) return <SharedView key={route} liveId={route.slice(LIVE.length)} />;
-  if (route?.startsWith(START)) return null; // creating it
-  if (route === NEW) return <Onboarding onSkip={() => void startSystem("My first system")} />;
-  if (route && missing) {
+  if (route?.startsWith(START)) {
+    if (!startFailed) return null; // creating it
+    const go = (hash: string) => {
+      setStartFailed(false);
+      window.location.hash = hash;
+      setRoute(idFromHash());
+    };
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-3">
-        <p className="text-ui">This system isn’t saved in this browser.</p>
-        <MissingHint />
-        <button onClick={() => (window.location.hash = "")} className="tc-press h-9 rounded-control px-3 text-ui shadow-ring">
-          Back to your systems
-        </button>
-      </div>
+      <StatusPage
+        title="That link didn’t open"
+        actions={
+          <>
+            <button onClick={() => go("#/new")} className={primaryBtn}>
+              Start a new system
+            </button>
+            <button onClick={() => go("")} className={secondaryBtn}>
+              Back to your systems
+            </button>
+          </>
+        }
+      >
+        It may have been cut short when it was copied. Ask for it again, or start a new system from scratch.
+      </StatusPage>
     );
   }
+  if (route === NEW) return <Onboarding onSkip={() => void startSystem("My first system")} />;
+  if (route && missing) return <MissingSystem />;
   if (route && system?.id === route) return <Builder />;
   if (route) return null; // loading the system
   return <Library onOpen={openId} onGuided={() => (window.location.hash = "#/new")} />;
 }
 
-/** Signed out, a system from another computer can't be here yet: say how to bring it. */
-function MissingHint() {
+/** A system id that isn't in this browser. Signed out, the likely fix is signing in. */
+function MissingSystem() {
   const user = useAccount((s) => s.user);
-  if (!accountsEnabled || user) return null;
-  return <p className="max-w-sm text-center text-help text-ink/64">If you made it on another computer, sign in from your systems page and it will sync here.</p>;
+  const [signingIn, setSigningIn] = useState(false);
+  const canSignIn = accountsEnabled && !user;
+  return (
+    <StatusPage
+      title="This system isn’t in this browser"
+      actions={
+        <>
+          {canSignIn && (
+            <button onClick={() => setSigningIn(true)} className={primaryBtn}>
+              Sign in to sync it
+            </button>
+          )}
+          <a href="#" className={canSignIn ? secondaryBtn : primaryBtn}>
+            Back to your systems
+          </a>
+        </>
+      }
+    >
+      {canSignIn
+        ? "If you made it on another computer, sign in and it will sync here."
+        : user
+          ? "It may have been deleted, or it hasn’t synced to this computer yet."
+          : "It may have been deleted, or made in another browser."}
+      {signingIn && <SignInDialog onClose={() => setSigningIn(false)} />}
+    </StatusPage>
+  );
 }

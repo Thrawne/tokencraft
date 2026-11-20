@@ -2,7 +2,7 @@
 
 import { ArrowLeft, Check, Cloud, CloudOff, LogOut, Mail, RefreshCw, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { signInWith, signInWithEmail, signOut, syncNow, useAccount } from "@/lib/account";
+import { signInWith, signInWithEmail, signOut, syncNow, useAccount, type SyncState } from "@/lib/account";
 import { accountsEnabled } from "@/lib/supabase";
 
 function GoogleMark() {
@@ -193,6 +193,13 @@ function syncLabel(sync: string, lastSynced: string | null): string {
   return "Not synced yet";
 }
 
+/** Where the user's work is kept, in the same words on every screen. */
+export function savedLabel(signedIn: boolean, sync: SyncState): string {
+  if (!signedIn) return "Saved in this browser";
+  if (sync === "offline") return "Saved in this browser · syncs when you’re back online";
+  return "Synced to your account";
+}
+
 /**
  * Top-right account control: "Sign in" when signed out, an avatar with a small menu when
  * signed in. Renders nothing when accounts aren't set up on this install.
@@ -246,7 +253,7 @@ export function AccountButton() {
         ) : (
           <Initials name={label} size={28} />
         )}
-        {sync === "offline" && <span aria-hidden className="absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full bg-[#e8a400] ring-2 ring-[var(--color-raised,#fff)]" />}
+        {sync === "offline" && <span aria-hidden className="absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full bg-warn ring-2 ring-[var(--color-raised,#fff)]" />}
       </button>
 
       {open && (
@@ -259,7 +266,7 @@ export function AccountButton() {
             </div>
             <span aria-hidden className="mx-2 mb-1 h-px bg-g-50" />
             <button role="menuitem" onClick={() => void syncNow()} className={item} title="Check for changes made on your other computers">
-              {sync === "offline" ? <CloudOff size={14} className="text-[#b07800]" /> : sync === "syncing" ? <RefreshCw size={14} className="animate-spin text-g-500" /> : lastSynced ? <Check size={14} className="text-g-500" /> : <Cloud size={14} className="text-g-500" />}
+              {sync === "offline" ? <CloudOff size={14} className="text-warn" /> : sync === "syncing" ? <RefreshCw size={14} className="animate-spin text-g-500" /> : lastSynced ? <Check size={14} className="text-g-500" /> : <Cloud size={14} className="text-g-500" />}
               <span className="min-w-0 flex-1 text-[13px] leading-4 text-g-600">{syncLabel(sync, lastSynced)}</span>
             </button>
             <button

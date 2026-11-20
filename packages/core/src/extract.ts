@@ -158,9 +158,16 @@ const GENERIC_FONTS = new Set(
     "-apple-system", "blinkmacsystemfont", "segoe ui", "roboto", "helvetica neue", "helvetica", "arial", "noto sans", "sans",
     "apple color emoji", "segoe ui emoji", "segoe ui symbol", "noto color emoji", "emoji", "math", "inherit", "initial", "unset",
     "var", "liberation sans", "times new roman", "times", "georgia", "courier new", "courier", "menlo", "monaco", "consolas",
-    "sfmono-regular", "sf mono", "ubuntu", "cantarell", "fira sans", "droid sans", "oxygen",
+    "sfmono-regular", "sf mono", "ubuntu", "cantarell", "fira sans", "droid sans", "oxygen", "oxygen sans", "oxygen-sans",
+    // East Asian system fallbacks, often listed before the brand font.
+    "hiragino sans", "hiragino kaku gothic pro", "hiragino kaku gothic pron", "meiryo", "yu gothic", "ms pgothic", "pingfang sc", "microsoft yahei", "malgun gothic",
   ].map((s) => s.toLowerCase()),
 );
+
+/** Icon and symbol fonts: never a heading or body face, however often they appear. */
+const ICON_FONT = /icon|glyph|symbol|emoji|awesome|videojs|vjs|dashicons|fontello|icomoon|ionicons|feather|lucide|bootstrap-icons|material-design/i;
+/** Rules styling icons (".vjs-play", "[class^=icon-]", ".fa-…"): their fonts aren't text fonts. */
+const ICON_SELECTOR = /\bvjs-|icon|glyph|\.fa[-\s.]|\.fa$|symbol|\.mi\b|material-symbols/;
 
 /** First real family in a font-family list ("Inter var", sans-serif → "Inter var"). */
 function firstFamily(value: string): string | null {
@@ -274,6 +281,7 @@ export function extractFromCss(src: CssSource, opts: ExtractOptions = {}): Extra
         if (fam) {
           const name = cleanFamily(fam);
           if (/mono|code/i.test(prop + (refName ?? "") + name)) continue;
+          if (ICON_FONT.test(name) || ICON_SELECTOR.test(sel)) continue;
           const hint = prop + (refName ?? "");
           const headingHint = /heading|display|title|(^|-)h[1-3](-|$)/.test(hint);
           if (isHeading || headingHint) bump(families.heading, name, 3);
